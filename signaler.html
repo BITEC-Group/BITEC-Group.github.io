@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0E6B38"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="/assets/brand/E-Pharma_symbole.svg"><link rel="apple-touch-icon" href="/assets/brand/E-Pharma_symbole_256px.png">
+<title>Signaler un établissement ou une vente illicite — E-Pharma</title>
+<style>
+:root{--green:#0E6B38;--green-d:#0A4F29;--blue:#007FFF;--yellow:#F7D618;--red:#CE1021;--bg:#F3F6F4;--ink:#14231B;--mute:#5B6B62;--line:#DCE4DF}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.flag{height:6px;background:linear-gradient(90deg,var(--blue) 0 60%,var(--yellow) 60% 80%,var(--red) 80%)}
+header{background:linear-gradient(135deg,var(--green),var(--green-d));color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:18px}header small{display:block;opacity:.85;font-weight:400;font-size:12px}header .sp{flex:1}
+header a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 10px;font-size:13.5px}
+.demo{background:#FFF3C4;color:#5A4500;font-size:12px;text-align:center;padding:3px 8px}
+main{max-width:720px;margin:0 auto;padding:14px 16px 40px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+h2{margin:0 0 6px;font-size:17px}.sub{color:var(--mute);font-size:13px}
+label{display:block;font-weight:600;font-size:13.5px;margin:10px 0 3px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid #BFCBC4;border-radius:10px;font:inherit;background:#fff}
+textarea{min-height:110px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.row{grid-template-columns:1fr}}
+button{font:inherit;background:var(--green);color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;margin-top:12px}
+button.alt{background:#fff;color:var(--green);border:1px solid var(--green)}
+.ok{background:#E6F5EC;border:1px solid #9BD3B0;border-radius:10px;padding:10px;margin-top:10px}
+.err{background:#FDE8EA;border:1px solid #F0A3AB;border-radius:10px;padding:10px;margin-top:10px}
+.ets{background:#F3F8F5;border-left:5px solid var(--green);border-radius:10px;padding:8px 12px}
+.ets.bad{border-color:var(--red);background:#FFF6F6}.ets.warn{border-color:#E8A317;background:#FFF9EC}
+.hp{position:absolute;left:-9999px}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:9px;color:#fff}
+</style>
+</head>
+<body>
+<div class="flag"></div>
+<header>
+  <div><h1>Signaler</h1><small>E-Pharma — République démocratique du Congo · sans compte, anonymat possible</small></div>
+  <span class="sp"></span><a href="/carte.html">Retour à la carte</a>
+</header>
+<div class="demo">Prototype de démonstration BITEC — non officiel</div>
+<main>
+  <div class="card">
+    <h2>Que souhaitez-vous signaler ?</h2>
+    <div class="sub">Officine non autorisée, plainte sur une pharmacie, vente de médicaments à l’étalage. Votre signalement est transmis à l’inspecteur du secteur et au directeur provincial.</div>
+    <div id="ets" hidden></div>
+    <form id="f" autocomplete="off">
+      <input type="hidden" id="officine">
+      <label for="type">Type de signalement *</label><select id="type" required></select>
+      <label for="description">Décrivez la situation * <small style="font-weight:400;color:var(--mute)">(10 à 1500 caractères)</small></label><textarea id="description" maxlength="1500" required placeholder="Que s’est-il passé ? Depuis quand ? Qui est concerné ?"></textarea>
+      <div id="libre" class="row">
+        <div><label for="nom_libre">Nom de l’établissement ou du vendeur</label><input id="nom_libre" maxlength="120"></div>
+        <div><label for="adresse">Adresse ou repère</label><input id="adresse" maxlength="200"></div>
+      </div>
+      <label for="produits">Produits concernés (si connus)</label><input id="produits" maxlength="300">
+      <div class="row">
+        <div><label for="prov">Province *</label><select id="prov" required></select></div>
+        <div><label for="entite">Commune / territoire</label><input id="entite" list="ents" maxlength="80"><datalist id="ents"></datalist></div>
+      </div>
+      <div><button class="alt" type="button" id="loc">📍 Joindre ma position</button> <span class="sub" id="locmsg"></span></div>
+      <label for="contact">Votre contact (facultatif, pour être rappelé)</label><input id="contact" maxlength="80">
+      <label style="font-weight:400"><input id="anonyme" type="checkbox" style="width:auto"> Rester anonyme (aucun contact conservé)</label>
+      <input class="hp" id="website" tabindex="-1" aria-hidden="true">
+      <button type="submit">Envoyer le signalement</button>
+      <div id="msg"></div>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Suivre un signalement</h2>
+    <div class="row"><div><label for="tref">Référence</label><input id="tref" placeholder="SIG-2026-000001"></div><div><label for="tcode">Code de suivi</label><input id="tcode" maxlength="8"></div></div>
+    <button class="alt" id="track" type="button">Consulter</button><div id="tout"></div>
+  </div>
+</main>
+<script src="/config.js"></script>
+<script>
+const API=window.API_BASE||'',$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const get=async u=>{const r=await fetch(API+u),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Erreur');return j};
+const QS=new URLSearchParams(location.search);let pos=null,E=null;
+const ST={autorise:['Autorisé','#0E8A45'],en_cours:['En cours de procédure','#E8A317'],non_autorise:['Non autorisé','#CE1021']};
+async function loadEntites(){const p=$('#prov').value;if(!p)return;try{const L=await get('/api/public/entites?prov='+encodeURIComponent(p));$('#ents').innerHTML=L.map(x=>'<option value="'+esc(x)+'">').join('')}catch{}}
+(async()=>{
+  try{const [T,ref]=await Promise.all([get('/api/public/types-signalement'),get('/api/ref')]);
+    $('#type').innerHTML=Object.entries(T).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join('');
+    $('#prov').innerHTML='<option value="">— Choisir —</option>'+ref.provs.map(p=>'<option>'+esc(p.n)+'</option>').join('');
+    if(QS.get('type')&&T[QS.get('type')])$('#type').value=QS.get('type');
+    const id=QS.get('officine');
+    if(id){try{E=await get('/api/public/etablissement/'+encodeURIComponent(id));$('#officine').value=E.id;$('#libre').hidden=true;
+      const st=ST[E.statut]||['—','#7A8A82'];$('#ets').hidden=false;$('#ets').className='ets '+(E.statut==='non_autorise'?'bad':E.statut==='en_cours'?'warn':'');
+      $('#ets').innerHTML='<b>'+esc(E.nom)+'</b> <span class="pill" style="background:'+st[1]+'">'+st[0]+'</span><br><small>'+esc(E.adresse||'')+' '+esc(E.commune||'')+(E.aire_sante?' · '+esc(E.aire_sante):'')+'</small>';
+      $('#prov').value=E.prov;$('#entite').value=E.commune||E.entite||'';
+      if(E.statut==='non_autorise')$('#type').value='officine_illegale';
+      else if(!QS.get('type'))$('#type').value='plainte'}catch{$('#officine').value=''}}
+    loadEntites();
+  }catch(e){$('#msg').innerHTML='<div class="err">Service indisponible : '+esc(e.message)+'</div>'}
+})();
+$('#prov').onchange=loadEntites;
+$('#loc').onclick=()=>{if(!navigator.geolocation){$('#locmsg').textContent='Géolocalisation indisponible.';return}
+  navigator.geolocation.getCurrentPosition(p=>{const a=p.coords.latitude,b=p.coords.longitude;if(!(a>-14&&a<6&&b>11&&b<32)){$('#locmsg').textContent='Position hors de la RDC : non jointe (VPN ?).';return}pos={lat:a,lon:b};$('#locmsg').textContent='Position jointe ✓'},()=>{$('#locmsg').textContent='Position refusée.'},{timeout:12000})};
+$('#f').onsubmit=async e=>{e.preventDefault();
+  const b={type:$('#type').value,description:$('#description').value,produits:$('#produits').value,prov:$('#prov').value,entite:$('#entite').value,contact:$('#contact').value,anonyme:$('#anonyme').checked,website:$('#website').value};
+  if($('#officine').value)b.officine_id=$('#officine').value;else{b.nom_libre=$('#nom_libre').value;b.adresse=$('#adresse').value}
+  const pt=pos||(E&&{lat:E.lat,lon:E.lon});if(pt){b.lat=pt.lat;b.lon=pt.lon}
+  const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;
+  try{const r=await fetch(API+'/api/public/reports',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}),j=await r.json();if(!r.ok)throw new Error(j.error||'Erreur');
+    $('#msg').innerHTML='<div class="ok"><b>Signalement enregistré.</b><br>Référence : <b>'+esc(j.ref)+'</b> · code de suivi : <b>'+esc(j.code)+'</b><br>Conservez-les pour suivre le traitement.</div>';
+    $('#description').value='';$('#tref').value=j.ref;$('#tcode').value=j.code}
+  catch(x){$('#msg').innerHTML='<div class="err">'+esc(x.message)+'</div>'}btn.disabled=false};
+$('#track').onclick=async()=>{try{const j=await get('/api/public/reports/'+encodeURIComponent($('#tref').value.trim())+'?code='+encodeURIComponent($('#tcode').value.trim()));
+  $('#tout').innerHTML='<div class="ok"><b>'+esc(j.ref)+'</b> — '+esc(j.type)+' · '+esc(j.prov)+'<br>Statut : <b>'+esc(j.status)+'</b>'+(j.note?'<br>'+esc(j.note):'')+'<br><small>'+j.historique.map(h=>new Date(h.ts).toLocaleString('fr-FR')+' : '+esc(h.status)).join('<br>')+'</small></div>'}catch(x){$('#tout').innerHTML='<div class="err">'+esc(x.message)+'</div>'}};
+</script>
+<script src="/update.js"></script>
+</body>
+</html>

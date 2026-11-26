@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0E6B38">
+<title>Demande d’autorisation d’ouverture d’une officine — E-Pharma</title>
+<link rel="stylesheet" href="/eservices.css">
+</head>
+<body>
+<div class="flag"></div>
+<header><div><h1>Autorisation d’ouverture d’une officine</h1><small>E-Pharma — République démocratique du Congo · télé-procédure sans compte</small></div><span class="sp"></span><a href="/carte.html">Carte des établissements</a></header>
+<div class="demo">Prototype de démonstration BITEC — non officiel. Le dépôt n’a pas de valeur légale tant que la procédure n’est pas validée par l’ACOREP.</div>
+<main>
+  <div class="card">
+    <h2>Déposer une demande</h2>
+    <div class="sub">Réservé au pharmacien promoteur. Le contrôle de la distance minimale entre officines est automatique ; l’inspection du site est organisée par la Direction provinciale.</div>
+    <form id="f" autocomplete="off">
+      <div class="row">
+        <div><label for="promoteur">Pharmacien promoteur *</label><input id="promoteur" required maxlength="120"></div>
+        <div><label for="cnop">N° CNOP (Ordre des pharmaciens) *</label><input id="cnop" required maxlength="30" placeholder="0123/20"></div>
+      </div>
+      <label for="contact">Téléphone ou e-mail *</label><input id="contact" required maxlength="80">
+      <div class="row">
+        <div><label for="nom_projet">Nom prévu de l’officine</label><input id="nom_projet" maxlength="120"></div>
+        <div><label for="type_ets">Type d’établissement</label><select id="type_ets"></select></div>
+      </div>
+      <div class="row">
+        <div><label for="prov">Province *</label><select id="prov" required></select></div>
+        <div><label for="commune">Commune / territoire</label><input id="commune" maxlength="80"></div>
+      </div>
+      <label for="adresse">Adresse du local *</label><input id="adresse" required maxlength="200">
+      <div class="row">
+        <div><label for="lat">Latitude *</label><input id="lat" type="number" step="any" required></div>
+        <div><label for="lon">Longitude *</label><input id="lon" type="number" step="any" required></div>
+      </div>
+      <button class="alt" type="button" id="loc">📍 Utiliser ma position</button> <button class="alt" type="button" id="chk">Vérifier la distance réglementaire</button>
+      <div id="dist"></div>
+      <label>Pièces du dossier (cochez celles que vous pouvez fournir lors de l’instruction)</label>
+      <div class="chk" id="pieces"></div>
+      <input class="hp" id="website" tabindex="-1" aria-hidden="true">
+      <button type="submit">Déposer la demande</button>
+      <div id="msg"></div>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Suivre ma demande</h2>
+    <div class="row"><div><label for="tref">Référence</label><input id="tref" placeholder="OUV-2026-000001"></div><div><label for="tcode">Code de suivi</label><input id="tcode" maxlength="8"></div></div>
+    <button class="alt" id="track" type="button">Consulter</button><div id="tout"></div>
+  </div>
+</main>
+<script src="/config.js"></script>
+<script>
+const API=window.API_BASE||'',$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const get=async u=>{const r=await fetch(API+u),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Erreur');return j};
+(async()=>{try{const [R,ref]=await Promise.all([get('/api/public/ouvertures/ref'),get('/api/ref')]);
+  $('#type_ets').innerHTML=R.types.map(t=>'<option value="'+esc(t.code)+'">'+esc(t.libelle)+'</option>').join('');
+  $('#prov').innerHTML='<option value="">— Choisir —</option>'+ref.provs.map(p=>'<option>'+esc(p.n)+'</option>').join('');
+  $('#pieces').innerHTML=Object.entries(R.pieces).map(([k,v])=>'<label><input type="checkbox" data-p="'+esc(k)+'"> '+esc(v)+'</label>').join('')}catch(e){$('#msg').innerHTML='<div class="err">Service indisponible : '+esc(e.message)+'</div>'}})();
+$('#loc').onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{$('#lat').value=p.coords.latitude.toFixed(6);$('#lon').value=p.coords.longitude.toFixed(6)},()=>alert('Position refusée : saisissez les coordonnées.'),{timeout:12000}):alert('Géolocalisation indisponible.');
+$('#chk').onclick=async()=>{try{const j=await get('/api/public/ouvertures/distance?lat='+$('#lat').value+'&lon='+$('#lon').value);
+  $('#dist').innerHTML=j.conforme?'<div class="ok">Distance réglementaire respectée (minimum '+j.distance_min_m+' m).</div>':'<div class="warn"><b>Officine à moins de '+j.distance_min_m+' m :</b> '+j.conflits.map(c=>esc(c.nom)+' ('+c.distance+' m)').join(', ')+'.<br>Vous pouvez déposer la demande : une dérogation devra être motivée par la Direction.</div>'}catch(e){$('#dist').innerHTML='<div class="err">'+esc(e.message)+'</div>'}};
+$('#f').onsubmit=async e=>{e.preventDefault();const pieces={};document.querySelectorAll('[data-p]').forEach(c=>pieces[c.dataset.p]=c.checked);
+  const b={promoteur:$('#promoteur').value,cnop:$('#cnop').value,contact:$('#contact').value,nom_projet:$('#nom_projet').value,type_ets:$('#type_ets').value,prov:$('#prov').value,commune:$('#commune').value,adresse:$('#adresse').value,lat:$('#lat').value,lon:$('#lon').value,pieces,website:$('#website').value};
+  const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;
+  try{const r=await fetch(API+'/api/public/ouvertures',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}),j=await r.json();if(!r.ok)throw new Error(j.error||'Erreur');
+    $('#msg').innerHTML='<div class="ok"><b>Demande enregistrée.</b><br>Référence : <b>'+esc(j.ref)+'</b> · code de suivi : <b>'+esc(j.code)+'</b><br>'+(j.distance_conforme?'Distance réglementaire respectée.':'⚠ Conflit de distance avec « '+esc(j.conflit.nom)+' » ('+j.conflit.distance+' m) : dérogation requise.')+'</div>';$('#tref').value=j.ref;$('#tcode').value=j.code}
+  catch(x){$('#msg').innerHTML='<div class="err">'+esc(x.message)+'</div>'}btn.disabled=false};
+$('#track').onclick=async()=>{try{const j=await get('/api/public/ouvertures/'+encodeURIComponent($('#tref').value.trim())+'?code='+encodeURIComponent($('#tcode').value.trim()));
+  $('#tout').innerHTML='<div class="ok"><b>'+esc(j.ref)+'</b> — '+esc(j.nom_projet)+' ('+esc(j.prov)+')<br>Statut : <b>'+esc(j.status_lbl)+'</b>'+(j.num_autorisation?'<br>N° d’autorisation : <b>'+esc(j.num_autorisation)+'</b>':'')+(j.note?'<br>'+esc(j.note):'')+'<br><small>'+j.historique.map(h=>new Date(h.ts).toLocaleString('fr-FR')+' : '+esc(h.status)).join('<br>')+'</small></div>'}catch(x){$('#tout').innerHTML='<div class="err">'+esc(x.message)+'</div>'}};
+</script>
+</body>
+</html>

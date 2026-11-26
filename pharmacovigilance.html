@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0E6B38"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="/assets/brand/E-Pharma_symbole.svg"><link rel="apple-touch-icon" href="/assets/brand/E-Pharma_symbole_256px.png">
+<title>Pharmacovigilance — déclarer un effet indésirable — E-Pharma</title>
+<style>
+:root{--green:#0E6B38;--green-d:#0A4F29;--blue:#007FFF;--yellow:#F7D618;--red:#CE1021;--bg:#F3F6F4;--ink:#14231B;--mute:#5B6B62;--line:#DCE4DF}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.flag{height:6px;background:linear-gradient(90deg,var(--blue) 0 60%,var(--yellow) 60% 80%,var(--red) 80%)}
+header{background:linear-gradient(135deg,var(--green),var(--green-d));color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:18px}header small{display:block;opacity:.85;font-weight:400;font-size:12px}header .sp{flex:1}
+header a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 10px;font-size:13.5px}
+.demo{background:#FFF3C4;color:#5A4500;font-size:12px;text-align:center;padding:3px 8px}
+main{max-width:760px;margin:0 auto;padding:14px 16px 40px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+h2{margin:0 0 6px;font-size:17px}.sub{color:var(--mute);font-size:13px}
+label{display:block;font-weight:600;font-size:13.5px;margin:10px 0 3px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid #BFCBC4;border-radius:10px;font:inherit;background:#fff}
+textarea{min-height:110px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.row{grid-template-columns:1fr}}
+button{font:inherit;background:var(--green);color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;margin-top:12px}
+button.alt{background:#fff;color:var(--green);border:1px solid var(--green)}
+.ok{background:#E6F5EC;border:1px solid #9BD3B0;border-radius:10px;padding:10px;margin-top:10px}
+.err{background:#FDE8EA;border:1px solid #F0A3AB;border-radius:10px;padding:10px;margin-top:10px}
+.al{border-left:5px solid var(--red);background:#FFF6F6;border-radius:10px;padding:8px 12px;margin:8px 0}
+.al b{display:block}.al small{color:var(--mute)}
+.hp{position:absolute;left:-9999px}
+.urg{background:#FFF3C4;border-radius:10px;padding:8px 12px;font-size:13.5px;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="flag"></div>
+<header>
+  <div><h1>Pharmacovigilance</h1><small>E-Pharma — République démocratique du Congo · déclaration sans compte</small></div>
+  <span class="sp"></span><a href="/carte.html">Carte des établissements</a><a href="/app/">Ouvrir l’application</a>
+</header>
+<div class="demo">Prototype de démonstration BITEC — non officiel</div>
+<main>
+  <div class="urg"><b>Urgence médicale ?</b> Rendez-vous d’abord dans un centre de santé. Cette déclaration ne remplace pas une consultation.</div>
+
+  <div class="card" id="alertes" hidden><h2>Alertes et rappels en cours</h2><div id="alList"></div></div>
+
+  <div class="card">
+    <h2>Déclarer un effet indésirable ou un produit suspect</h2>
+    <div class="sub">Patients, familles, pharmaciens et médecins peuvent déclarer. Vos informations restent confidentielles ; le contact est facultatif.</div>
+    <form id="f" autocomplete="off">
+      <label for="type">Que souhaitez-vous signaler ? *</label><select id="type" required></select>
+      <div class="row">
+        <div><label for="gravite">Gravité *</label><select id="gravite" required></select></div>
+        <div><label for="issue">État actuel du patient</label><select id="issue"></select></div>
+      </div>
+      <label for="produit">Médicament ou produit concerné *</label>
+      <input id="produit" list="meds" maxlength="160" required placeholder="Nom du médicament (suggestions dès 2 lettres)"><datalist id="meds"></datalist>
+      <div class="row">
+        <div><label for="lot">N° de lot</label><input id="lot" maxlength="60" placeholder="Figure sur l’emballage"></div>
+        <div><label for="fabricant">Fabricant</label><input id="fabricant" maxlength="120"></div>
+      </div>
+      <label for="description">Que s’est-il passé ? *</label><textarea id="description" maxlength="1500" required placeholder="Symptômes, moment d’apparition, dose prise, autres médicaments…"></textarea>
+      <div class="row">
+        <div><label for="date">Date de survenue</label><input id="date" type="date"></div>
+        <div><label for="indication">Médicament pris pour</label><input id="indication" maxlength="160" placeholder="Ex. paludisme"></div>
+      </div>
+      <div class="row">
+        <div><label for="age">Âge du patient</label><input id="age" type="number" min="0" max="120"></div>
+        <div><label for="sexe">Sexe du patient</label><select id="sexe"><option value="">—</option><option value="F">Féminin</option><option value="M">Masculin</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="prov">Province *</label><select id="prov" required></select></div>
+        <div><label for="entite">Commune / territoire</label><input id="entite" maxlength="80"></div>
+      </div>
+      <label for="contact">Votre contact (téléphone ou e-mail, facultatif)</label><input id="contact" maxlength="80">
+      <label style="font-weight:400"><input id="anonyme" type="checkbox" style="width:auto"> Rester anonyme (aucun contact conservé)</label>
+      <input class="hp" id="website" tabindex="-1" aria-hidden="true">
+      <button type="submit">Envoyer la déclaration</button>
+      <div id="msg"></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Suivre une déclaration</h2>
+    <div class="row"><div><label for="tref">Référence</label><input id="tref" placeholder="PVG-2026-000001"></div><div><label for="tcode">Code de suivi</label><input id="tcode" maxlength="8"></div></div>
+    <button class="alt" id="track" type="button">Consulter</button><div id="tout"></div>
+  </div>
+</main>
+<script src="/config.js"></script>
+<script>
+const API=window.API_BASE||'',$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const opt=(o,ph)=>(ph?'<option value="">'+ph+'</option>':'')+Object.entries(o).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join('');
+const get=async u=>{const r=await fetch(API+u),j=await r.json();if(!r.ok)throw new Error(j.error||'Erreur');return j};
+(async()=>{
+  try{const [R,ref,al]=await Promise.all([get('/api/public/pharmacovigilance/ref'),get('/api/ref'),get('/api/public/alertes')]);
+    $('#type').innerHTML=opt(R.types,'— Choisir —');$('#gravite').innerHTML=opt(R.gravites,'— Choisir —');$('#issue').innerHTML=opt(R.issues);
+    $('#prov').innerHTML='<option value="">— Choisir —</option>'+ref.provs.map(p=>'<option>'+esc(p.n)+'</option>').join('');
+    if(al.length){$('#alertes').hidden=false;$('#alList').innerHTML=al.map(a=>'<div class="al"><b>'+esc(a.type_lbl)+' — '+esc(a.titre)+'</b>'+(a.produit_nom?'<small>Produit : '+esc(a.produit_nom)+(a.lots?' · lots '+esc(a.lots):'')+'</small><br>':'')+esc(a.message)+(a.conduite?'<br><b>Conduite à tenir :</b> '+esc(a.conduite):'')+'</div>').join('')}
+  }catch(e){$('#msg').innerHTML='<div class="err">Service indisponible : '+esc(e.message)+'</div>'}
+})();
+let t;$('#produit').oninput=e=>{clearTimeout(t);const v=e.target.value.trim();if(v.length<2)return;t=setTimeout(async()=>{try{const L=await get('/api/public/medicines?q='+encodeURIComponent(v));$('#meds').innerHTML=L.map(m=>'<option value="'+esc(m.name)+'">').join('')}catch{}},250)};
+$('#f').onsubmit=async e=>{e.preventDefault();const b={type:$('#type').value,gravite:$('#gravite').value,issue:$('#issue').value,produit_nom:$('#produit').value,lot:$('#lot').value,fabricant:$('#fabricant').value,
+  description:$('#description').value,date_survenue:$('#date').value,indication:$('#indication').value,patient_age:$('#age').value,patient_sexe:$('#sexe').value,prov:$('#prov').value,entite:$('#entite').value,
+  contact:$('#contact').value,anonyme:$('#anonyme').checked,website:$('#website').value};
+  const btn=e.target.querySelector('button');btn.disabled=true;
+  try{const r=await fetch(API+'/api/public/pharmacovigilance',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}),j=await r.json();if(!r.ok)throw new Error(j.error||'Erreur');
+    $('#msg').innerHTML='<div class="ok"><b>Déclaration enregistrée.</b><br>Référence : <b>'+esc(j.ref)+'</b> · code de suivi : <b>'+esc(j.code)+'</b><br>Conservez-les pour suivre le traitement.'+(j.grave?'<br><b>Cas grave : il est transmis en priorité à la Direction.</b>':'')+'</div>';e.target.reset();$('#tref').value=j.ref;$('#tcode').value=j.code}
+  catch(x){$('#msg').innerHTML='<div class="err">'+esc(x.message)+'</div>'}btn.disabled=false};
+$('#track').onclick=async()=>{try{const j=await get('/api/public/pharmacovigilance/'+encodeURIComponent($('#tref').value.trim())+'?code='+encodeURIComponent($('#tcode').value.trim()));
+  $('#tout').innerHTML='<div class="ok"><b>'+esc(j.ref)+'</b> — '+esc(j.type)+' · '+esc(j.produit)+'<br>Statut : <b>'+esc(j.status_lbl)+'</b>'+(j.note?'<br>'+esc(j.note):'')+'<br><small>'+j.historique.map(h=>new Date(h.ts).toLocaleString('fr-FR')+' : '+esc(h.status)).join('<br>')+'</small></div>'}catch(x){$('#tout').innerHTML='<div class="err">'+esc(x.message)+'</div>'}};
+</script>
+<script src="/update.js"></script>
+</body>
+</html>

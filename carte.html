@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0E6B38">
-<title>Carte des pharmacies agréées — E-Pharma</title>
+<meta name="theme-color" content="#0E6B38"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="/assets/brand/E-Pharma_symbole.svg"><link rel="apple-touch-icon" href="/assets/brand/E-Pharma_symbole_256px.png">
+<title>Carte des établissements pharmaceutiques — E-Pharma</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{--green:#0E6B38;--green-d:#0A4F29;--blue:#007FFF;--yellow:#F7D618;--red:#CE1021;--bg:#F3F6F4;--ink:#14231B;--mute:#5B6B62;--line:#DCE4DF}
@@ -37,9 +37,9 @@ button.alt{background:#fff;color:var(--green);border:1px solid var(--green)}
 <body>
 <div class="flag"></div>
 <header>
-  <div><h1>Carte des pharmacies agréées</h1><small>E-Pharma — République démocratique du Congo · accès libre, sans compte</small></div>
+  <div><h1>Carte des établissements pharmaceutiques</h1><small>E-Pharma — République démocratique du Congo · accès libre, sans compte</small></div>
   <span class="sp"></span>
-  <a href="/install.html">Installer l’application</a><a href="/app/">Ouvrir l’application</a>
+  <a href="/signaler.html" style="background:#CE1021;border-color:#CE1021">🚨 Signaler</a><a href="/install.html">Installer l’application</a><a href="/app/">Ouvrir l’application</a>
 </header>
 <div class="demo">Prototype de démonstration BITEC — données fictives, non officiel</div>
 <div class="wrap"><div id="map"></div><aside id="panel"><div class="sub">Chargement de la carte…</div></aside></div>
@@ -55,16 +55,21 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const GEO2FR={'Upper Uele':'Haut-Uele','Lower Uele':'Bas-Uele','North Kivu':'Nord-Kivu','South Kivu':'Sud-Kivu','Central Kasai':'Kasaï-Central','Kasai':'Kasaï','Kasai-Oriental':'Kasaï-Oriental'};
 const km=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(m<10000?1:0)+' km';
 const hav=(a,b,c,d)=>{const R=6371000,t=x=>x*Math.PI/180,dl=t(c-a),dg=t(d-b),k=Math.sin(dl/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(k))};
+const sig=o=>'/signaler.html?officine='+encodeURIComponent(o.id);
 const dir=o=>'https://www.google.com/maps/dir/?api=1&destination='+o.lat+','+o.lon;
-let map,geo,stats={},off=[],sel=null,me=null,markers=L.layerGroup(),meMarker=null,q='';
+let map,geo,stats={},off=[],sel=null,me=null,markers=L.layerGroup(),meMarker=null,q='',pyr=[],types=[],F={zone:'',aire:'',type:'',ouvert:false,statut:'autorise'},routeLayer=null,rdc={latMin:-13.6,latMax:5.5,lonMin:12,lonMax:31.4};
+const inRdc=(a,b)=>a>=rdc.latMin&&a<=rdc.latMax&&b>=rdc.lonMin&&b<=rdc.lonMax;
+const STC={autorise:'#0E8A45',en_cours:'#E8A317',non_autorise:'#CE1021'},STL={autorise:'Autorisé',en_cours:'En cours',non_autorise:'Non autorisé'};
+const OPL={OUVERT:'Ouvert',OUVERT_24H:'Ouvert 24 h/24',FERME:'Fermé',FERMETURE_TEMP:'Fermeture temporaire',NON_RENSEIGNE:'Horaires non renseignés'};
+const badge=o=>'<span style="font-size:11.5px;padding:1px 7px;border-radius:9px;color:#fff;background:'+(o.ouvert_maintenant===true?'#0E8A45':o.ouvert_maintenant===false?'#CE1021':'#7A8A82')+'">'+esc(OPL[o.statut_ouverture]||'—')+'</span>';
 const col=(n,mx)=>{const t=Math.sqrt(Math.min(1,n/(mx||1)));const a=[221,241,228],b=[10,79,41];return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')'};
 async function init(){
   map=L.map('map',{zoomControl:true}).setView([-2.9,23.5],5);
   epTileLayer().addTo(map);
   markers.addTo(map);
   try{
-    const [g,s,o]=await Promise.all([fetch('/prov.json').then(r=>r.json()),fetch(API+'/api/public/stats').then(r=>r.json()),fetch(API+'/api/public/officines').then(r=>r.json())]);
-    s.forEach(x=>stats[x.prov]=x);off=o;
+    const [g,s,py,ty,rb]=await Promise.all([fetch('/prov.json').then(r=>r.json()),fetch(API+'/api/public/stats').then(r=>r.json()),fetch(API+'/api/public/pyramide').then(r=>r.json()).catch(()=>[]),fetch(API+'/api/public/types-ets').then(r=>r.json()).catch(()=>[]),fetch(API+'/api/public/rdc-bounds').then(r=>r.json()).catch(()=>rdc)]);
+    s.forEach(x=>stats[x.prov]=x);pyr=py;types=ty;rdc=rb;await load();
     const mx=Math.max(1,...s.map(x=>x.agrees));
     geo=L.geoJSON(g,{style:f=>({color:'#CE1021',weight:1.2,fillColor:col((stats[GEO2FR[f.properties.name]||f.properties.name]||{}).agrees||0,mx),fillOpacity:.55}),
       onEachFeature:(f,l)=>{const fr=GEO2FR[f.properties.name]||f.properties.name,t=stats[fr];
@@ -73,10 +78,26 @@ async function init(){
     draw();panel();
   }catch(e){$('#panel').innerHTML='<div class="sub">Carte indisponible : '+esc(e.message)+'</div>'}
 }
-function visible(){const n=q.trim().toLowerCase();return off.filter(o=>(!sel||o.prov===sel)&&(!n||(o.nom+' '+o.entite).toLowerCase().includes(n)))}
-function draw(){markers.clearLayers();visible().forEach(o=>{const m=L.circleMarker([o.lat,o.lon],{radius:6,color:'#fff',weight:1.5,fillColor:'#0E8A45',fillOpacity:1});
-  m.bindPopup('<b>'+esc(o.nom)+'</b><br>'+esc(o.prov)+' · '+esc(o.entite)+'<br>Agrément valide jusqu’au '+esc(o.expiration)+(me?'<br>À '+km(hav(me.lat,me.lon,o.lat,o.lon)):'')+'<br><a target="_blank" rel="noopener" href="'+dir(o)+'">Itinéraire</a>');markers.addLayer(m)})}
-function select(p){sel=p;draw();panel()}
+async function load(){const p=new URLSearchParams({statut:F.statut,limit:10000});if(sel)p.set('prov',sel);if(F.zone)p.set('zone',F.zone);if(F.aire)p.set('aire',F.aire);if(F.type)p.set('type',F.type);if(F.ouvert)p.set('ouvert','1');
+  const r=await fetch(API+'/api/public/etablissements?'+p).then(r=>r.json());off=r.etablissements||[]}
+function visible(){const n=q.trim().toLowerCase();return off.filter(o=>!n||(o.nom+' '+o.entite+' '+(o.adresse||'')).toLowerCase().includes(n))}
+function draw(){markers.clearLayers();visible().forEach(o=>{const m=L.circleMarker([o.lat,o.lon],{radius:6,color:'#fff',weight:1.5,fillColor:STC[o.statut]||'#0E8A45',fillOpacity:1});
+  m.bindPopup('<b>'+esc(o.nom)+'</b><br>'+STL[o.statut]+' · '+badge(o)+'<br><small>🕒 '+esc(o.horaires_texte||'')+'</small><br>'+esc(o.prov)+' · '+esc(o.commune||o.entite)+(o.adresse?'<br>'+esc(o.adresse):'')+(o.aire_sante?'<br><small>'+esc(o.zone_sante)+' / '+esc(o.aire_sante)+'</small>':'')+(o.expiration?'<br>Agrément valide jusqu’au '+esc(o.expiration):'')+(me?'<br>À '+km(hav(me.lat,me.lon,o.lat,o.lon)):'')+'<br><a href="#" onclick="route('+o.lat+','+o.lon+');return false">Itinéraire</a> · <a target="_blank" rel="noopener" href="'+dir(o)+'">Google Maps</a><br><a href="'+sig(o)+'" style="color:#CE1021;font-weight:600">🚨 Signaler</a>');markers.addLayer(m)})}
+async function route(la,lo){if(!me){alert('Indiquez d’abord votre position (📍 ou saisie manuelle).');return}
+  try{const j=await fetch('https://router.project-osrm.org/route/v1/driving/'+me.lon+','+me.lat+';'+lo+','+la+'?overview=full&geometries=geojson').then(r=>r.json());const r=j.routes&&j.routes[0];if(!r)throw 0;
+    if(routeLayer)routeLayer.remove();routeLayer=L.geoJSON(r.geometry,{style:{color:'#007FFF',weight:5}}).addTo(map).bindTooltip(km(r.distance)+' · '+Math.round(r.duration/60)+' min en voiture',{permanent:true});map.fitBounds(routeLayer.getBounds(),{padding:[30,30]})}
+  catch{window.open(dir({lat:la,lon:lo}),'_blank','noopener')}}
+function setMe(la,lo){if(!inRdc(la,lo)){alert('Position hors de la RDC : la recherche de proximité est limitée au territoire congolais. Désactivez votre VPN ou saisissez votre position manuellement.');return}
+  me={lat:la,lon:lo};if(meMarker)meMarker.remove();meMarker=L.circleMarker([la,lo],{radius:8,color:'#fff',weight:2,fillColor:'#007FFF',fillOpacity:1}).addTo(map).bindTooltip('Vous êtes ici');map.setView([la,lo],13);draw();panel()}
+function filters(){const zs=[...new Set(pyr.map(z=>z.zone))].sort(),z=pyr.find(x=>x.zone===F.zone),op=(a,v,l)=>'<option value="'+esc(v)+'"'+(a===v?' selected':'')+'>'+esc(l)+'</option>';
+  return '<div class="kv" style="grid-template-columns:1fr 1fr">'+
+   '<select class="search" id="fz">'+op(F.zone,'','Toutes les zones de santé')+zs.map(x=>op(F.zone,x,x)).join('')+'</select>'+
+   '<select class="search" id="fa">'+op(F.aire,'','Toutes les aires de santé')+(z?z.aires.map(a=>op(F.aire,a.aire,a.aire)).join(''):'')+'</select>'+
+   '<select class="search" id="ft">'+op(F.type,'','Tous les types')+types.map(t=>op(F.type,t.code,t.libelle)).join('')+'</select>'+
+   '<select class="search" id="fs">'+op(F.statut,'autorise','Autorisés')+op(F.statut,'autorise,en_cours','Autorisés + en cours')+op(F.statut,'autorise,en_cours,non_autorise','Tous les statuts')+op(F.statut,'non_autorise','Non autorisés')+'</select></div>'+
+   '<label style="font-size:13.5px"><input type="checkbox" id="fo"'+(F.ouvert?' checked':'')+'> Ouverts maintenant</label>'}
+async function refilter(){await load();draw();panel()}
+function select(p){sel=p;F.zone=F.aire='';refilter()}
 function panel(){
   const tot=Object.values(stats).reduce((a,x)=>({o:a.o+x.officines,g:a.g+x.agrees,d:a.d+x.depots,i:a.i+x.importateurs}),{o:0,g:0,d:0,i:0});
   const s=sel?stats[sel]:{officines:tot.o,agrees:tot.g,depots:tot.d,importateurs:tot.i};
@@ -84,14 +105,17 @@ function panel(){
   $('#panel').innerHTML='<h2>'+esc(sel||'Toute la RDC')+'</h2><div class="sub">'+(sel?'Province sélectionnée':'Survolez ou touchez une province pour ses statistiques')+'</div>'+
    '<div class="kv"><div><b>'+(s?s.officines:0)+'</b><small>officines et pharmacies identifiées</small></div><div><b>'+(s?s.agrees:0)+'</b><small>agréées</small></div><div><b>'+(s?s.depots:0)+'</b><small>dépôts</small></div><div><b>'+(s?s.importateurs:0)+'</b><small>importateurs</small></div></div>'+
    '<div class="legend">Peu<i></i>Beaucoup d’agréées</div>'+
-   '<input class="search" id="q" placeholder="Rechercher une pharmacie ou une commune…" value="'+esc(q)+'">'+
-   '<div><button id="loc">📍 Près de moi</button> '+(sel?'<button class="alt" id="all">Toute la RDC</button>':'')+'</div>'+
-   '<div class="sub" style="margin-top:8px">'+list.length+' pharmacie(s) agréée(s)'+(me?' · triées par distance':'')+'</div>'+
-   list.slice(0,40).map(o=>'<div class="ph"><b>'+esc(o.nom)+'</b><small>'+esc(o.prov)+' · '+esc(o.entite)+(o.dist!==undefined?' · '+km(o.dist):'')+'</small><br><a data-z="'+o.lat+','+o.lon+'">Voir sur la carte</a><a target="_blank" rel="noopener" href="'+dir(o)+'">Itinéraire</a></div>').join('')+(list.length>40?'<div class="sub">40 premières affichées : affinez la recherche.</div>':'');
+   filters()+'<input class="search" id="q" placeholder="Rechercher une pharmacie ou une commune…" value="'+esc(q)+'">'+
+   '<div><button id="loc">📍 Près de moi</button> <button class="alt" id="man">Saisir ma position</button> '+(sel?'<button class="alt" id="all">Toute la RDC</button>':'')+'</div>'+
+   '<div class="sub" style="margin-top:8px">'+list.length+' établissement(s)'+(me?' · triées par distance':'')+'</div>'+
+   list.slice(0,40).map(o=>'<div class="ph"><b>'+esc(o.nom)+'</b><small>'+badge(o)+' <small>'+esc(o.commune||o.entite)+(o.aire_sante?' · '+esc(o.aire_sante):'')+(o.dist!==undefined?' · '+km(o.dist):'')+'</small><br><a data-z="'+o.lat+','+o.lon+'">Voir sur la carte</a><a onclick="route('+o.lat+','+o.lon+')">Itinéraire</a><a target="_blank" rel="noopener" href="'+dir(o)+'">Google Maps</a><a href="'+sig(o)+'" style="color:#CE1021">🚨 Signaler</a></div>').join('')+(list.length>40?'<div class="sub">40 premières affichées : affinez la recherche.</div>':'');
   $('#q').oninput=e=>{q=e.target.value;draw();const pos=e.target.selectionStart;panel();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)};
-  const a=$('#all');if(a)a.onclick=()=>{sel=null;draw();panel();map.setView([-2.9,23.5],5)};
+  const a=$('#all');if(a)a.onclick=()=>{sel=null;F.zone=F.aire='';refilter();map.setView([-2.9,23.5],5)};
   $('#loc').onclick=()=>{if(!navigator.geolocation){alert('Géolocalisation indisponible sur cet appareil.');return}
-    navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lon:p.coords.longitude};if(meMarker)meMarker.remove();meMarker=L.circleMarker([me.lat,me.lon],{radius:8,color:'#fff',weight:2,fillColor:'#007FFF',fillOpacity:1}).addTo(map).bindTooltip('Vous êtes ici');map.setView([me.lat,me.lon],13);draw();panel()},()=>alert('Position refusée ou indisponible : utilisez la recherche ou touchez une province.'),{enableHighAccuracy:true,timeout:12000})};
+    navigator.geolocation.getCurrentPosition(p=>setMe(p.coords.latitude,p.coords.longitude),()=>alert('Position refusée ou indisponible : saisissez votre position manuellement.'),{enableHighAccuracy:true,timeout:12000})};
+  $('#man').onclick=()=>{const v=prompt('Votre position (latitude, longitude), ex. -4.3217, 15.3125');if(!v)return;const [a,b]=v.split(/[,; ]+/).map(Number);if(!isFinite(a)||!isFinite(b)){alert('Coordonnées invalides');return}setMe(a,b)};
+  [['fz','zone'],['fa','aire'],['ft','type'],['fs','statut']].forEach(([id,k])=>{const e=$('#'+id);if(e)e.onchange=()=>{F[k]=e.value;if(k==='zone')F.aire='';refilter()}});
+  const fo=$('#fo');if(fo)fo.onchange=()=>{F.ouvert=fo.checked;refilter()};
   document.querySelectorAll('[data-z]').forEach(e=>e.onclick=()=>{const [la,lo]=e.dataset.z.split(',').map(Number);map.setView([la,lo],15)});
 }
 init();

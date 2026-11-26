@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>E-Pharma</title>
-<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0E6B38">
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0E6B38"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="/assets/brand/E-Pharma_symbole.svg"><link rel="apple-touch-icon" href="/assets/brand/E-Pharma_symbole_256px.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{
@@ -125,7 +125,7 @@ a.tile .ico{font-size:30px}a.tile small{color:var(--mute)}a.tile b,a.tile small,
   <button id="menuBtn" aria-label="Menu">☰</button>
   <button class="navb" id="navBack" title="Page précédente">◀</button><button class="navb" id="navFwd" title="Page suivante">▶</button><button class="navb" id="navHome" title="Retour à l’accueil">🏠 Accueil</button>
   <div class="brand">
-    <svg width="40" height="40" viewBox="0 0 64 64" aria-label="Logo E-Pharma"><circle cx="32" cy="32" r="30" fill="#fff"/><path d="M26 14h12v12h12v12H38v12H26V38H14V26h12z" fill="#0E6B38"/><path d="M14 52 Q32 44 52 22" fill="none" stroke="#CE1021" stroke-width="4" stroke-linecap="round"/><path d="M18 56 Q36 50 56 30" fill="none" stroke="#F7D618" stroke-width="3" stroke-linecap="round"/></svg>
+    <img src="/assets/brand/E-Pharma_symbole_128px.png" width="40" height="40" alt="Logo E-Pharma" style="border-radius:10px">
     <div>E-Pharma<small>Plateforme intégrée de gestion des officines pharmaceutiques</small></div>
   </div>
   <div class="sp"></div>
@@ -247,7 +247,14 @@ function formModal(title,fields,onSave){
   $('#f_ok').onclick=async()=>{const v={};fields.forEach(f=>{const e=$('#f_'+f[0]);v[f[0]]=f[2]==='check'?e.checked:f[2]==='number'?(e.value===''?undefined:+e.value):e.value});
     try{await onSave(v);await refresh();closeM();go()}catch(e){$('#f_msg').innerHTML=msg(esc(e.message),'err')}}}
 async function delRec(res,id,label,path){if(!confirm('Supprimer définitivement '+label+' ('+id+') ? Cette action est irréversible.'))return;try{await api('DELETE',path||('/api/'+res+'/'+encodeURIComponent(id)));await refresh();go()}catch(e){fail(e)}}
-function editOff(id){const o=DB.officines.find(x=>x.id===id);formModal('Modifier l’officine '+id,[['nom','Nom','text',o.nom],['pharmacien','Pharmacien responsable','text',o.pharmacien],['prov','Province','select',o.prov,PROVS.map(p=>[p[0],p[0]])],['entite','Entité','text',o.entite],['lat','Latitude','number',o.lat],['lon','Longitude','number',o.lon],['statut','Statut','select',o.statut,Object.keys(statLbl).map(k=>[k,statLbl[k][0]])]],v=>api('PATCH','/api/officines/'+id,v))}
+const TYPES_ETS=[['OFF','Officine'],['OFFHOSP','Officine hospitalière'],['CDR','Centrale de distribution'],['ONG','Organisme national'],['DEP','Dépôt pharmaceutique'],['GRO','Grossiste-répartiteur'],['IMP','Importateur']];
+const JOURS=[['1','Lundi'],['2','Mardi'],['3','Mercredi'],['4','Jeudi'],['5','Vendredi'],['6','Samedi'],['7','Dimanche']];
+async function horairesModal(id){const o=DB.officines.find(x=>x.id===id);let h={};try{h=await api('GET','/api/public/officines/'+id+'/horaires')}catch(e){return fail(e)}
+  const g=h.horaires||{};const row=([k,l])=>{const d=g[k]||{},p=(d.plages&&d.plages[0])||{};return '<tr><td>'+l+'</td><td><input type="checkbox" id="h_f'+k+'" style="width:auto" '+(d.ferme?'checked':'')+'> fermé</td><td><input type="time" id="h_d'+k+'" value="'+(p.debut||'08:00')+'"></td><td><input type="time" id="h_e'+k+'" value="'+(p.fin||'20:00')+'"></td></tr>'};
+  openM('<h3>Horaires d’ouverture — '+esc(o.nom)+'</h3><div class="sub">Statut actuel : <b>'+esc(h.statut_ouverture)+'</b> (fuseau '+esc(h.fuseau)+')</div><div class="sub">Affichage public : <b>'+esc(h.horaires_texte)+'</b><br>Format standard : '+esc(h.exemple)+'</div><label><input type="checkbox" id="h_24" style="width:auto" '+(h.pharmacie_24h?'checked':'')+'> Pharmacie ouverte 24 h/24</label><table>'+JOURS.map(row).join('')+'</table><div class="row"><div><label>Fermeture temporaire — début</label><input type="date" id="h_t0" value="'+(h.fermeture_temp_debut||'')+'"></div><div><label>fin</label><input type="date" id="h_t1" value="'+(h.fermeture_temp_fin||'')+'"></div></div><div id="h_msg"></div><div style="margin-top:10px"><button id="h_ok">Enregistrer</button></div>');
+  $('#h_ok').onclick=async()=>{const hh={};for(const [k] of JOURS){const f=$('#h_f'+k).checked;hh[k]=f?{ferme:true}:{ferme:false,plages:[{debut:$('#h_d'+k).value,fin:$('#h_e'+k).value}]}}
+    try{await api('PUT','/api/officines/'+id+'/horaires',{horaires:hh,horaires_mode:'AUTO',pharmacie_24h:$('#h_24').checked,fermeture_temp_debut:$('#h_t0').value||null,fermeture_temp_fin:$('#h_t1').value||null});await refresh();closeM();go()}catch(e){$('#h_msg').innerHTML=msg(esc(e.message),'err')}}}
+function editOff(id){const o=DB.officines.find(x=>x.id===id);formModal('Modifier l’officine '+id,[['nom','Nom','text',o.nom],['pharmacien','Pharmacien responsable','text',o.pharmacien],['prov','Province','select',o.prov,PROVS.map(p=>[p[0],p[0]])],['entite','Entité','text',o.entite],['type_ets','Type d’établissement','select',o.type_ets||'OFF',TYPES_ETS],['cnop','N° CNOP du pharmacien','text',o.cnop||''],['num_autorisation','N° d’autorisation','text',o.num_autorisation||''],['adresse','Adresse','text',o.adresse||''],['zone_sante','Zone de santé','text',o.zone_sante||''],['aire_sante','Aire de santé','text',o.aire_sante||''],['lat','Latitude','number',o.lat],['lon','Longitude','number',o.lon],['statut','Statut','select',o.statut,Object.keys(statLbl).map(k=>[k,statLbl[k][0]])]],v=>api('PATCH','/api/officines/'+id,v))}
 function editRx(id){const r=DB.rx.find(x=>x.id===id);formModal('Modifier l’ordonnance '+id,[['patient','Patient','text',r.patient],['age','Âge','number',r.age],['patient_phone','Téléphone du patient','text',r.patient_phone],['patient_email','E-mail du patient','text',r.patient_email]],v=>api('PATCH','/api/rx/'+id,v))}
 function editDecl(id){const d=DB.decl.find(x=>x.id===id);formModal('Modifier la déclaration '+id,[['lot','Lot','text',d.lot],['sent','Quantité expédiée','number',d.sent],['rec','Quantité reçue (vide = non réceptionnée)','number',d.rec]],v=>api('PATCH','/api/decl/'+id,{lot:v.lot,sent:v.sent,rec:v.rec===undefined?null:v.rec}))}
 function editPv(id){const p=DB.pv.find(x=>x.id===id);formModal('Modifier le PV '+id,[['obs','Observations','text',p.obs]],v=>api('PATCH','/api/pv/'+id,v))}
@@ -296,11 +303,11 @@ function go(){
   if(window._map){window._map.remove();window._map=null}
   buildNav();$('#nav').classList.remove('open');
   const v=$('#view');v.innerHTML='';
-  ({dash:vDash,map:vMap,reg:vReg,supply:vSupply,rx:vRx,pharma:vPharma,insp:vInsp,titles:vTitles,reports:vReports,sources:vSources,licences:vLic,products:vProducts,roles:vRoles,home:vHome,messages:vMessages,signalements:vSignalements,tarifs:vTarifs,imports:vImports})[CUR](v);updCrumbs();
+  ({dash:vDash,map:vMap,reg:vReg,supply:vSupply,rx:vRx,pharma:vPharma,insp:vInsp,titles:vTitles,reports:vReports,sources:vSources,licences:vLic,products:vProducts,roles:vRoles,home:vHome,messages:vMessages,signalements:vSignalements,tarifs:vTarifs,imports:vImports,pharmaco:vPharmaco,ouvertures:vOuvertures})[CUR](v);updCrumbs();
   window.scrollTo(0,0);
 }
 const head=(t,s)=>`<h1>${t}</h1><div class="sub">${s}</div>`;
-const statLbl={autorisee:['Autorisée','ok'],renouvellement:['À renouveler','warn'],expiree:['Carte expirée','bad'],en_attente:['En attente d’identification','info'],clandestine:['Non autorisée (signalée)','bad']};
+const statLbl={autorisee:['Autorisée','ok'],renouvellement:['À renouveler','warn'],expiree:['Carte expirée','bad'],procedure:['Procédure en cours','warn'],en_attente:['En attente d’identification','info'],clandestine:['Non autorisée (signalée)','bad']};
 const stCol={autorisee:'#0E8A45',renouvellement:'#F7D618',expiree:'#CE1021',en_attente:'#007FFF',clandestine:'#222'};
 
 /* ====================== Tableau de bord ====================== */
@@ -452,32 +459,35 @@ function vMap(v){
 }
 
 /* ====================== Identification des officines ====================== */
-let REGF={q:'',st:'',prov:'',sts:null};
+let REGF={q:'',st:'',prov:'',sts:null,type:'',zone:'',aire:''};
 function vReg(v){
   const canEdit=can('officines','C');
   v.innerHTML=head('Identification des officines','Registre national, carte spécifique renouvelable annuellement (QR vérifiable), import en masse depuis les fichiers existants.')+
   `<div class="card"><div class="row"><div><label>Recherche</label><input id="q" placeholder="Nom, pharmacien, n° carte, province…" value="${esc(REGF.q)}"></div>
    <div><label>Statut</label><select id="fs"><option value="">Tous</option>${Object.keys(statLbl).map(k=>`<option value="${k}">${statLbl[k][0]}</option>`).join('')}</select></div>
+   <div><label>Type</label><select id="ft"><option value="">Tous</option>${TYPES_ETS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div>
+   <div><label>Zone de santé</label><select id="fz"><option value="">Toutes</option>${[...new Set(DB.officines.map(o=>o.zone_sante).filter(Boolean))].sort().map(z=>`<option>${esc(z)}</option>`).join('')}</select></div>
+   <div><label>Aire de santé</label><select id="fa"><option value="">Toutes</option>${[...new Set(DB.officines.filter(o=>!REGF.zone||o.zone_sante===REGF.zone).map(o=>o.aire_sante).filter(Boolean))].sort().map(z=>`<option>${esc(z)}</option>`).join('')}</select></div>
    ${canEdit?`<div style="flex:0"><button id="addB">+ Nouvelle officine</button></div><div style="flex:0"><button class="alt" id="impB">Importer CSV</button></div>`:''}
    <div style="flex:0"><button class="alt" id="expB">Exporter CSV</button></div></div>
    <div id="regOut"></div></div>
   <div class="card"><h3>Dépôts pharmaceutiques et importateurs</h3><div class="sub">Agrément et certificat de chaque dépôt ou importateur de la liste officielle.</div><div class="row"><div><label>Recherche</label><input id="qe" placeholder="Nom, secteur, province…"></div></div><div id="entOut"></div></div>`;
-  $('#fs').value=REGF.st;
+  $('#fs').value=REGF.st;$('#ft').value=REGF.type;$('#fz').value=REGF.zone;$('#fa').value=REGF.aire;
   const drawE=()=>{const qq=($('#qe').value||'').toLowerCase();const L=DB.entities.filter(e=>!qq||(e.nom+(e.secteur||'')+(e.prov||'')).toLowerCase().includes(qq));
     $('#entOut').innerHTML=`<div class="sub" style="margin-top:8px">${L.length} établissement(s)${L.length>60?' — 60 premiers affichés':''}</div><div class="scroll"><table><tr><th>Établissement</th><th>Catégorie</th><th>Province</th><th></th></tr>${L.slice(0,60).map(e=>`<tr><td>${esc(e.nom)}</td><td>${e.autorises.includes('importateur')?'Importateur':'Dépôt pharmaceutique'}</td><td>${esc(e.prov||'—')}</td><td><button class="sm" data-ce="${e.id}">📜 Certificat</button></td></tr>`).join('')}</table></div>`;
     document.querySelectorAll('[data-ce]').forEach(b=>b.onclick=()=>certModal(b.dataset.ce))};
   $('#qe').oninput=drawE;drawE();
   const draw=()=>{const q=REGF.q.toLowerCase();
-    const L=DB.officines.filter(o=>(!REGF.st||o.statut===REGF.st)&&(!REGF.sts||REGF.sts.includes(o.statut))&&(!REGF.prov||o.prov===REGF.prov)&&(!q||(o.nom+o.pharmacien+(o.carte||'')+o.prov+o.entite+o.id).toLowerCase().includes(q)));
-    $('#regOut').innerHTML=`<div class="sub" style="margin-top:8px">${L.length} résultat(s) ${REGF.prov?`<span class="tag t-info">Province : ${esc(REGF.prov)}</span> <a href="#" onclick="REGF.prov='';go();return false">effacer le filtre</a>`:''} ${REGF.sts?`<span class="tag t-info">Statuts : ${REGF.sts.map(k=>esc(statLbl[k]?statLbl[k][0]:k)).join(' + ')}</span> <a href="#" onclick="REGF.sts=null;go();return false">effacer le filtre</a>`:''}</div><div class="scroll"><table><tr><th>ID</th><th>Officine</th><th>Province / entité</th><th>Pharmacien</th><th>Statut</th><th>Carte</th><th>Expire</th><th></th></tr>${L.slice(0,120).map(o=>`<tr><td>${o.id}</td><td>${esc(o.nom)}</td><td>${esc(o.prov)}<br><small>${esc(o.entite)}</small></td><td>${esc(o.pharmacien)}</td><td>${tag(statLbl[o.statut][0],statLbl[o.statut][1])}</td><td>${o.carte||'—'}</td><td>${o.expiration||'—'}</td><td>${can('officines','card')?`<button class="sm" data-i="${o.id}">${o.carte?'Renouveler':'Émettre carte'}</button> `:''}${o.carte?`<button class="sm alt" data-v="${o.id}">Voir</button> <button class="sm" data-c="${o.id}" title="Certificat d’agrément">📜 Certificat</button> `:''}${can('officines','U')?`<button class="sm alt" data-e="${o.id}">Modifier</button> `:''}${can('officines','D')?`<button class="sm red" data-d="${o.id}">Supprimer</button>`:''}</td></tr>`).join('')}</table></div>`;
+    const L=DB.officines.filter(o=>(!REGF.st||o.statut===REGF.st)&&(!REGF.sts||REGF.sts.includes(o.statut))&&(!REGF.prov||o.prov===REGF.prov)&&(!REGF.type||(o.type_ets||'OFF')===REGF.type)&&(!REGF.zone||o.zone_sante===REGF.zone)&&(!REGF.aire||o.aire_sante===REGF.aire)&&(!q||(o.nom+o.pharmacien+(o.carte||'')+o.prov+o.entite+o.id+(o.cnop||'')+(o.num_autorisation||'')+(o.adresse||'')+(o.zone_sante||'')+(o.aire_sante||'')).toLowerCase().includes(q)));
+    $('#regOut').innerHTML=`<div class="sub" style="margin-top:8px">${L.length} résultat(s) ${REGF.prov?`<span class="tag t-info">Province : ${esc(REGF.prov)}</span> <a href="#" onclick="REGF.prov='';go();return false">effacer le filtre</a>`:''} ${REGF.sts?`<span class="tag t-info">Statuts : ${REGF.sts.map(k=>esc(statLbl[k]?statLbl[k][0]:k)).join(' + ')}</span> <a href="#" onclick="REGF.sts=null;go();return false">effacer le filtre</a>`:''}</div><div class="scroll"><table><tr><th>ID</th><th>Officine</th><th>Province / entité</th><th>Pharmacien (CNOP)</th><th>Zone / aire</th><th>Statut</th><th>Carte</th><th>Expire</th><th></th></tr>${L.slice(0,120).map(o=>`<tr><td>${o.id}</td><td>${esc(o.nom)}</td><td>${esc(o.prov)}<br><small>${esc(o.entite)}</small></td><td>${esc(o.pharmacien)}${o.cnop?`<br><small>CNOP ${esc(o.cnop)}</small>`:''}</td><td><small>${esc(o.zone_sante||'—')}<br>${esc(o.aire_sante||'')}</small></td><td>${tag((statLbl[o.statut]||[o.statut])[0],(statLbl[o.statut]||[0,'info'])[1])}</td><td>${o.carte||'—'}</td><td>${o.expiration||'—'}</td><td>${can('officines','card')?`<button class="sm alt" data-h="${o.id}">Horaires</button> <button class="sm" data-i="${o.id}">${o.carte?'Renouveler':'Émettre carte'}</button> `:''}${o.carte?`<button class="sm alt" data-v="${o.id}">Voir</button> <button class="sm" data-c="${o.id}" title="Certificat d’agrément">📜 Certificat</button> `:''}${can('officines','U')?`<button class="sm alt" data-e="${o.id}">Modifier</button> `:''}${can('officines','D')?`<button class="sm red" data-d="${o.id}">Supprimer</button>`:''}</td></tr>`).join('')}</table></div>`;
     document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>issueCard(b.dataset.i,draw));
     document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>showCard(b.dataset.v));
     document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>certModal(b.dataset.c));
-    document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>editOff(b.dataset.e));document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>delRec('officines',b.dataset.d,'cette officine'));
+    document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>horairesModal(b.dataset.h));document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>editOff(b.dataset.e));document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>delRec('officines',b.dataset.d,'cette officine'));
   };
-  $('#q').oninput=e=>{REGF.q=e.target.value;draw()};$('#fs').onchange=e=>{REGF.st=e.target.value;REGF.sts=null;draw()};
+  $('#q').oninput=e=>{REGF.q=e.target.value;draw()};$('#fs').onchange=e=>{REGF.st=e.target.value;REGF.sts=null;draw()};$('#ft').onchange=e=>{REGF.type=e.target.value;draw()};$('#fz').onchange=e=>{REGF.zone=e.target.value;REGF.aire='';go()};$('#fa').onchange=e=>{REGF.aire=e.target.value;draw()};
   draw();
-  $('#expB')&&($('#expB').onclick=()=>dl('officines.csv',toCSV(DB.officines,['id','nom','prov','entite','pharmacien','statut','carte','emission','expiration','lat','lon'])));
+  $('#expB')&&($('#expB').onclick=()=>dl('officines.csv',toCSV(DB.officines,['id','nom','type_ets','prov','entite','zone_sante','aire_sante','adresse','pharmacien','cnop','num_autorisation','statut','acorep_statut','carte','emission','expiration','lat','lon','geo_qualite','acorep_id'])));
   if(canEdit){$('#addB').onclick=addOffForm;$('#impB').onclick=importForm}
 }
 async function issueCard(id,cb){
@@ -722,7 +732,11 @@ const ALIAS={avenues:{prov:['province','prov'],entite:['entite','commune','terri
   officines:{nom:['nom','name','officine','pharmacie'],prov:['province','prov'],entite:['entite','commune','territoire','secteur'],avenue:['avenue','rue','adresse'],pharmacien:['pharmacien'],lat:['lat','latitude'],lon:['lon','lng','longitude']}};
 function mapRows(kind,rows){const al=ALIAS[kind];return rows.map(r=>{const o={},keys=Object.keys(r);for(const f in al){const k=keys.find(k=>al[f].includes(nk(k)));if(k!==undefined&&r[k]!=='')o[f]=r[k]}return o})}
 function vSources(v){
-  v.innerHTML=head('Sources de données & interfaces','Interfaces avec les services publics, données de référence réelles et import Excel / CSV.')+'<div id="srcBody"><div class="sub">Chargement…</div></div>';
+  v.innerHTML=head('Sources de données & interfaces','Interfaces avec les services publics, données de référence réelles et import Excel / CSV.')+'<div class="card" id="acrCard"><div class="sub">Référentiel ACOREP : chargement…</div></div><div id="srcBody"><div class="sub">Chargement…</div></div>';
+  api('GET','/api/acorep/status').then(S=>{const q=S.qualite||{},pc=x=>(x&&x.pct!=null?x.pct+' %':'—'),pos=q.positions||{};
+    $('#acrCard').innerHTML='<h3>Registre ACOREP (cartographie) — synchronisation</h3><div class="kv"><div><b>'+S.etablissements+'</b><small>établissements ACOREP</small></div><div><b>'+pc(q.cnop)+'</b><small>avec n° CNOP</small></div><div><b>'+pc(q.horaires)+'</b><small>avec horaires</small></div><div><b>'+(S.pyramide?S.pyramide.zones+' / '+S.pyramide.aires:'—')+'</b><small>zones / aires de santé</small></div></div><div class="sub">Positions : '+Object.entries(pos).map(([k,n])=>esc(k)+' '+n).join(' · ')+' · dernière synchro : '+(S.derniere_synchro?new Date(S.derniere_synchro).toLocaleString('fr-FR'):'jamais')+'</div>'+(['admin','dg','dga','manager'].includes(ROLE)?'<div style="margin-top:8px"><button id="acrSync">Synchroniser depuis l’API ACOREP</button> <button class="alt" id="acrHor">Demander les horaires manquants</button> <span id="acrMsg"></span></div>':'')+'<div class="note">L’ACOREP reste maître du statut d’autorisation, du pharmacien (CNOP), de la position et de la pyramide sanitaire ; E-Pharma conserve la carte annuelle et les processus.</div>';
+    const bh=$('#acrHor');if(bh)bh.onclick=async()=>{if(!confirm('Envoyer le message type de collecte des horaires aux gestionnaires et aux inspecteurs concernés ?'))return;bh.disabled=true;try{const r=await api('POST','/api/acorep/horaires/relance',{});$('#acrMsg').innerHTML=msg(r.etablissements+' établissement(s) sans horaires · '+r.gestionnaires+' gestionnaire(s) et '+r.agents+' agent(s) notifiés (format : '+esc(r.exemple)+')','ok')}catch(e){$('#acrMsg').innerHTML=msg(esc(e.message),'err')}bh.disabled=false};
+    const b=$('#acrSync');if(b)b.onclick=async()=>{b.disabled=true;$('#acrMsg').textContent='Synchronisation en cours (jusqu’à 1 min)…';try{const r=await api('POST','/api/acorep/import',{fetch:true});$('#acrMsg').innerHTML=msg(r.recus+' reçus · '+r.crees+' créés · '+r.maj+' mis à jour · '+r.rejetes+' rejetés','ok');await refresh()}catch(e){$('#acrMsg').innerHTML=msg(esc(e.message),'err')}b.disabled=false}}).catch(()=>{$('#acrCard').remove()});
   api('GET','/api/integrations').catch(()=>({providers:[],log:[],data:{lnme:'—',importers:'—'}})).then(I=>{
     const logRows=I.log.map(l=>'<tr><td>'+new Date(l.ts).toLocaleString('fr-FR')+'</td><td>'+esc(l.provider)+'</td><td>'+esc(l.kind)+'</td><td>'+esc(l.ref)+'</td><td>'+(l.ok?tag('ok','ok'):tag('écart','bad'))+'</td></tr>').join('');
     $('#srcBody').innerHTML='<div class="grid g2"><div class="card"><h3>Interfaces avec les services publics</h3>'+I.providers.map(p=>'<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px"><b>'+esc(p.nom)+'</b> '+tag(p.mode==='live'?'connecté (réel)':'simulation',p.mode==='live'?'ok':'warn')+'<div style="font-size:13px;margin:4px 0">'+esc(p.role)+'</div><small>Contrat : POST '+esc(p.path)+'</small><div style="margin-top:6px">'+(can('integrations','test')?'<button class="sm alt" data-test="'+p.id+'">Tester la connexion</button>':'')+'</div><div id="t_'+p.id+'"></div></div>').join('')+
@@ -919,6 +933,8 @@ window.addEventListener('ep-synced',()=>refresh().then(()=>go()).catch(()=>{}));
 setInterval(()=>{if(EP.isOnline())loadBell()},60000);
 </script>
 <script src="/imports-ui.js"></script>
+<script src="/pharmaco-ui.js"></script>
+<script src="/ouvertures-ui.js"></script>
 <script src="/rdc-map.js"></script>
 <script src="/dash-click.js"></script>
 </body>

@@ -1,0 +1,21 @@
+:root{--green:#0E6B38;--green-d:#0A4F29;--blue:#007FFF;--yellow:#F7D618;--red:#CE1021;--bg:#F3F6F4;--ink:#14231B;--mute:#5B6B62;--line:#DCE4DF}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.flag{height:6px;background:linear-gradient(90deg,var(--blue) 0 60%,var(--yellow) 60% 80%,var(--red) 80%)}
+header{background:linear-gradient(135deg,var(--green),var(--green-d));color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:18px}header small{display:block;opacity:.85;font-weight:400;font-size:12px}header .sp{flex:1}
+header a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 10px;font-size:13.5px}
+.demo{background:#FFF3C4;color:#5A4500;font-size:12px;text-align:center;padding:3px 8px}
+main{max-width:760px;margin:0 auto;padding:14px 16px 40px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+h2{margin:0 0 6px;font-size:17px}.sub{color:var(--mute);font-size:13px}
+label{display:block;font-weight:600;font-size:13.5px;margin:10px 0 3px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid #BFCBC4;border-radius:10px;font:inherit;background:#fff}
+.chk label{font-weight:400;display:flex;gap:8px;align-items:center;margin:4px 0}.chk input{width:auto}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.row{grid-template-columns:1fr}}
+button{font:inherit;background:var(--green);color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;margin-top:12px}
+button.alt{background:#fff;color:var(--green);border:1px solid var(--green)}
+.ok{background:#E6F5EC;border:1px solid #9BD3B0;border-radius:10px;padding:10px;margin-top:10px}
+.err{background:#FDE8EA;border:1px solid #F0A3AB;border-radius:10px;padding:10px;margin-top:10px}
+.warn{background:#FFF3C4;border:1px solid #E8C84A;border-radius:10px;padding:10px;margin-top:10px}
+.hp{position:absolute;left:-9999px}

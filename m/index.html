@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0E6B38">
 <title>E-Pharma Mobile</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{--blue:#007FFF;--yellow:#F7D618;--red:#CE1021;--green:#0E6B38;--teal:#2BB3B1;--bg:#F3F6F4;--ink:#14231B;--mute:#5B6B62;--line:#DCE4DF}
@@ -50,7 +50,7 @@ a.btn{display:inline-block;text-decoration:none;padding:8px 12px;border-radius:1
 <div class="flag"></div>
 <header>
   <button id="mBack" class="hb" title="Retour" style="display:none">←</button><button id="mHome" class="hb" title="Accueil">🏠</button>
-  <svg width="34" height="34" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#fff"/><path d="M26 14h12v12h12v12H38v12H26V38H14V26h12z" fill="#0E6B38"/><path d="M14 52 Q32 44 52 22" fill="none" stroke="#CE1021" stroke-width="4" stroke-linecap="round"/><path d="M18 56 Q36 50 56 30" fill="none" stroke="#F7D618" stroke-width="3" stroke-linecap="round"/></svg>
+  <img src="/assets/brand/E-Pharma_symbole_64px.png" width="34" height="34" alt="E-Pharma" style="border-radius:8px">
   <div><b>E-Pharma</b><small>Pharmacies agréées · Médicaments autorisés</small></div>
 </header>
 <div class="demo">Prototype de démonstration BITEC — données fictives, non officiel</div>
@@ -91,8 +91,8 @@ const offBanner=()=>EP.isOnline()?'':'<div class="note" style="background:#FFF3C
 /* Données publiques conservées sur l'appareil : fonctionnement sans connexion */
 async function loadLocal(){try{LOCAL.catalog=await EP.api('GET','/api/public/catalog',null,{})}catch{}try{LOCAL.officines=await EP.api('GET','/api/public/officines',null,{})}catch{}}
 async function nearbyData(){
-  try{return await api('GET','/api/public/nearby?lat='+LOC.lat+'&lon='+LOC.lon+'&r='+RAD+'&limit=40',null,'x')}
-  catch(e){if(!LOCAL.officines.length)throw e;
+  try{return await api('GET','/api/public/nearby?lat='+LOC.lat+'&lon='+LOC.lon+'&r='+RAD+'&limit=40'+(OPEN_ONLY?'&ouvert=1':''),null,'x')}
+  catch(e){if(!LOCAL.officines.length||e.http===422||/RDC/.test(e.message||''))throw e;   // contrôle de position : pas de contournement par les données locales
     return LOCAL.officines.map(o=>({...o,distance:Math.round(hav(LOC.lat,LOC.lon,o.lat,o.lon))})).filter(o=>o.distance<=RAD).sort((a,b)=>a.distance-b.distance).slice(0,40)}}
 function medLocal(q){const t=norm(q);return LOCAL.catalog.filter(p=>(norm(p.name)+' '+norm(p.aliases)).includes(t)).slice(0,15).map(({aliases,...p})=>p)}
 async function medData(q){if(LOCAL.catalog.length)return medLocal(q);return api('GET','/api/public/medicines?q='+encodeURIComponent(q),null,'x')}
@@ -160,15 +160,17 @@ function bindLoc(cb){
 const dirLink=(o)=>`https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lon}`+(LOC?`&origin=${LOC.lat},${LOC.lon}`:'');
 
 /* ---------- Pharmacies proches ---------- */
-let RAD=5000;
+let RAD=5000,OPEN_ONLY=false;
+const OPL={OUVERT:['Ouvert','#0E8A45'],OUVERT_24H:['Ouvert 24 h/24','#0E8A45'],FERME:['Fermé','#CE1021'],FERMETURE_TEMP:['Fermeture temporaire','#B7791F'],NON_RENSEIGNE:['Horaires non renseignés','#7A8A82']};
+const ouvBadge=o=>o.statut_ouverture?'<span style="font-size:11px;padding:1px 7px;border-radius:9px;color:#fff;background:'+(OPL[o.statut_ouverture]||OPL.NON_RENSEIGNE)[1]+'">'+(OPL[o.statut_ouverture]||OPL.NON_RENSEIGNE)[0]+'</span>':'';
 function vNear(v){
   v.innerHTML=`<h2>Pharmacies agréées près de moi</h2>${locBox()}<div id="nres"></div>`;bindLoc(()=>vNear(v));
   if(!LOC)return;
-  $('#nres').innerHTML=`<div class="card"><label>Rayon</label><select id="rad">${[1000,3000,5000,10000,25000].map(r=>`<option value="${r}" ${r===RAD?'selected':''}>${km(r)}</option>`).join('')}</select></div><div id="map"></div><div id="rt"></div><div class="card" id="nl">Recherche…</div>`;
-  $('#rad').onchange=e=>{RAD=+e.target.value;vNear(v)};
+  $('#nres').innerHTML=`<div class="card"><label>Rayon</label><select id="rad">${[1000,3000,5000,10000,25000].map(r=>`<option value="${r}" ${r===RAD?'selected':''}>${km(r)}</option>`).join('')}</select><label style="margin-top:6px"><input type="checkbox" id="openOnly" ${OPEN_ONLY?'checked':''} style="width:auto"> Ouverts maintenant seulement</label></div><div id="map"></div><div id="rt"></div><div class="card" id="nl">Recherche…</div>`;
+  $('#rad').onchange=e=>{RAD=+e.target.value;vNear(v)};$('#openOnly').onchange=e=>{OPEN_ONLY=e.target.checked;vNear(v)};
   nearbyData().then(L=>{
     MAP=L_map(L);
-    $('#nl').innerHTML=L.length?L.map(o=>`<div class="item"><div class="m"><b>${esc(o.nom)}</b><br><small>${esc(o.prov)} · ${esc(o.entite)}<br>Agrément valide jusqu’au ${esc(o.expiration)}</small></div><div class="d">${km(o.distance)}<br>${itin(o)}</div></div>`).join(''):'<div class="note">Aucune pharmacie agréée trouvée dans ce rayon. Augmentez le rayon.</div>'
+    $('#nl').innerHTML=L.length?L.map(o=>`<div class="item"><div class="m"><b>${esc(o.nom)}</b> ${ouvBadge(o)}<br><small>${esc(o.prov)} · ${esc(o.commune||o.entite)}${o.adresse?' · '+esc(o.adresse):''}${o.expiration?'<br>Agrément valide jusqu’au '+esc(o.expiration):''}</small></div><div class="d">${km(o.distance)}<br>${itin(o)}</div></div>`).join(''):'<div class="note">Aucune pharmacie agréée '+(OPEN_ONLY?'ouverte maintenant ':'')+'trouvée dans ce rayon. Augmentez le rayon'+(OPEN_ONLY?' ou décochez « Ouverts maintenant seulement »':'')+'.</div>'
   }).catch(e=>$('#nl').innerHTML='<div class="err">'+esc(e.message)+'</div>')}
 /* ---------- Carte (noms de rues) et itinéraire ---------- */
 const DEST={};let RT={layer:null,pin:null,mode:'car',dest:null};

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0E6B38">
+<title>Soumission d’un dossier AMM — E-Pharma</title>
+<link rel="stylesheet" href="/eservices.css">
+</head>
+<body>
+<div class="flag"></div>
+<header><div><h1>Soumission des AMM et autorisations</h1><small>E-Pharma — République démocratique du Congo · laboratoires, importateurs, dépôts</small></div><span class="sp"></span><a href="/carte.html">Carte des établissements</a></header>
+<div class="demo">Prototype de démonstration BITEC — non officiel</div>
+<main>
+  <div class="card">
+    <h2>Déposer un dossier</h2>
+    <div class="sub">Le dépôt ouvre le dossier à l’étape « Dépôt dossier ». Les pièces sont à remettre à la Direction de l’enregistrement lors de l’évaluation documentaire.</div>
+    <form id="f" autocomplete="off">
+      <label for="type">Type de dossier *</label><select id="type" required></select>
+      <label for="demandeur">Laboratoire / société demandeuse *</label><input id="demandeur" required maxlength="160">
+      <label for="obj">Produit ou objet du dossier *</label><input id="obj" required maxlength="200" placeholder="Ex. Paracétamol 500 mg comprimé">
+      <div class="row">
+        <div><label for="contact">Téléphone ou e-mail *</label><input id="contact" required maxlength="80"></div>
+        <div><label for="prov">Province</label><select id="prov"></select></div>
+      </div>
+      <input class="hp" id="website" tabindex="-1" aria-hidden="true">
+      <button type="submit">Déposer le dossier</button><div id="msg"></div>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Suivre un dossier</h2>
+    <div class="row"><div><label for="tref">Référence</label><input id="tref" placeholder="AMM-2026-000001"></div><div><label for="tcode">Code de suivi</label><input id="tcode" maxlength="8"></div></div>
+    <button class="alt" id="track" type="button">Consulter</button><div id="tout"></div>
+  </div>
+</main>
+<script src="/config.js"></script>
+<script>
+const API=window.API_BASE||'',$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const get=async u=>{const r=await fetch(API+u),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Erreur');return j};
+(async()=>{try{const [R,ref]=await Promise.all([get('/api/public/amm/ref'),get('/api/ref')]);
+  $('#type').innerHTML=R.types.map(t=>'<option>'+esc(t)+'</option>').join('');$('#prov').innerHTML=ref.provs.map(p=>'<option'+(p.n==='Kinshasa'?' selected':'')+'>'+esc(p.n)+'</option>').join('')}catch(e){$('#msg').innerHTML='<div class="err">Service indisponible : '+esc(e.message)+'</div>'}})();
+$('#f').onsubmit=async e=>{e.preventDefault();const b={type:$('#type').value,demandeur:$('#demandeur').value,obj:$('#obj').value,contact:$('#contact').value,prov:$('#prov').value,website:$('#website').value};
+  const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;
+  try{const r=await fetch(API+'/api/public/amm',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}),j=await r.json();if(!r.ok)throw new Error(j.error||'Erreur');
+    $('#msg').innerHTML='<div class="ok"><b>Dossier déposé.</b><br>Référence : <b>'+esc(j.ref)+'</b> · code de suivi : <b>'+esc(j.code)+'</b> · dossier '+esc(j.dossier)+'</div>';$('#tref').value=j.ref;$('#tcode').value=j.code}
+  catch(x){$('#msg').innerHTML='<div class="err">'+esc(x.message)+'</div>'}btn.disabled=false};
+$('#track').onclick=async()=>{try{const j=await get('/api/public/amm/'+encodeURIComponent($('#tref').value.trim())+'?code='+encodeURIComponent($('#tcode').value.trim()));
+  $('#tout').innerHTML='<div class="ok"><b>'+esc(j.dossier)+'</b> — '+esc(j.type)+' · '+esc(j.obj)+'<br>Étape : <b>'+esc(j.etape_lbl)+'</b>'+(j.delivre?'<br>Titre valable jusqu’au '+esc(j.titre_exp):'')+'<br><small>'+j.historique.map(h=>new Date(h.ts).toLocaleString('fr-FR')+' : '+esc(h.etape)+(h.note?' — '+esc(h.note):'')).join('<br>')+'</small></div>'}catch(x){$('#tout').innerHTML='<div class="err">'+esc(x.message)+'</div>'}};
+</script>
+</body>
+</html>
