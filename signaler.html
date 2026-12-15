@@ -56,6 +56,7 @@ button.alt{background:#fff;color:var(--green);border:1px solid var(--green)}
         <div><label for="prov">Province *</label><select id="prov" required></select></div>
         <div><label for="entite">Commune / territoire</label><input id="entite" list="ents" maxlength="80"><datalist id="ents"></datalist></div>
       </div>
+      <label>Code de la boîte suspecte (facultatif : scan ou saisie)</label><div id="scanbox"></div><div class="sub" id="scanmsg"></div>
       <div><button class="alt" type="button" id="loc">📍 Joindre ma position</button> <span class="sub" id="locmsg"></span></div>
       <label for="contact">Votre contact (facultatif, pour être rappelé)</label><input id="contact" maxlength="80">
       <label style="font-weight:400"><input id="anonyme" type="checkbox" style="width:auto"> Rester anonyme (aucun contact conservé)</label>
@@ -71,11 +72,15 @@ button.alt{background:#fff;color:var(--green);border:1px solid var(--green)}
   </div>
 </main>
 <script src="/config.js"></script>
+<script src="/gs1.js"></script>
+<script src="/scan.js"></script>
 <script>
 const API=window.API_BASE||'',$=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get=async u=>{const r=await fetch(API+u),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Erreur');return j};
-const QS=new URLSearchParams(location.search);let pos=null,E=null;
+const QS=new URLSearchParams(location.search);let pos=null,E=null,SCAN='';
+EPScan.widget($('#scanbox'),c=>{SCAN=c;const g=GS1.parse(c);$('#scanmsg').textContent='Code joint au signalement ✓ GTIN '+g.gtin+(g.lot?' · lot '+g.lot:'')},{labels:{check:'Joindre'}});
+if(QS.get('code')){$('#scanbox input').value=QS.get('code').split(GS1.GS).join('<GS>');$('#scanbox button').click()}
 const ST={autorise:['Autorisé','#0E8A45'],en_cours:['En cours de procédure','#E8A317'],non_autorise:['Non autorisé','#CE1021']};
 async function loadEntites(){const p=$('#prov').value;if(!p)return;try{const L=await get('/api/public/entites?prov='+encodeURIComponent(p));$('#ents').innerHTML=L.map(x=>'<option value="'+esc(x)+'">').join('')}catch{}}
 (async()=>{
@@ -99,11 +104,12 @@ $('#loc').onclick=()=>{if(!navigator.geolocation){$('#locmsg').textContent='Géo
 $('#f').onsubmit=async e=>{e.preventDefault();
   const b={type:$('#type').value,description:$('#description').value,produits:$('#produits').value,prov:$('#prov').value,entite:$('#entite').value,contact:$('#contact').value,anonyme:$('#anonyme').checked,website:$('#website').value};
   if($('#officine').value)b.officine_id=$('#officine').value;else{b.nom_libre=$('#nom_libre').value;b.adresse=$('#adresse').value}
+  if(SCAN)b.scan=SCAN;
   const pt=pos||(E&&{lat:E.lat,lon:E.lon});if(pt){b.lat=pt.lat;b.lon=pt.lon}
   const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;
   try{const r=await fetch(API+'/api/public/reports',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}),j=await r.json();if(!r.ok)throw new Error(j.error||'Erreur');
     $('#msg').innerHTML='<div class="ok"><b>Signalement enregistré.</b><br>Référence : <b>'+esc(j.ref)+'</b> · code de suivi : <b>'+esc(j.code)+'</b><br>Conservez-les pour suivre le traitement.</div>';
-    $('#description').value='';$('#tref').value=j.ref;$('#tcode').value=j.code}
+    $('#description').value='';SCAN='';$('#scanbox input').value='';$('#scanmsg').textContent='';$('#tref').value=j.ref;$('#tcode').value=j.code}
   catch(x){$('#msg').innerHTML='<div class="err">'+esc(x.message)+'</div>'}btn.disabled=false};
 $('#track').onclick=async()=>{try{const j=await get('/api/public/reports/'+encodeURIComponent($('#tref').value.trim())+'?code='+encodeURIComponent($('#tcode').value.trim()));
   $('#tout').innerHTML='<div class="ok"><b>'+esc(j.ref)+'</b> — '+esc(j.type)+' · '+esc(j.prov)+'<br>Statut : <b>'+esc(j.status)+'</b>'+(j.note?'<br>'+esc(j.note):'')+'<br><small>'+j.historique.map(h=>new Date(h.ts).toLocaleString('fr-FR')+' : '+esc(h.status)).join('<br>')+'</small></div>'}catch(x){$('#tout').innerHTML='<div class="err">'+esc(x.message)+'</div>'}};

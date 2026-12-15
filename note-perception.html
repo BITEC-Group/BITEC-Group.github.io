@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Titre de perception — E-Pharma</title>
+<style>
+body{font:14px/1.45 system-ui,Segoe UI,Arial,sans-serif;color:#14231B;margin:0;background:#EEF2F0}
+main{max-width:780px;margin:16px auto;background:#fff;padding:28px;border:1px solid #CBD5CF}
+.demo{background:#FFF3C4;color:#5A4500;padding:8px 10px;text-align:center;font-weight:700;border:1px solid #E6D27A}
+h1{font-size:19px;margin:14px 0 2px;text-transform:uppercase}h2{font-size:13px;margin:18px 0 4px;color:#4A5A51;text-transform:uppercase}
+table{width:100%;border-collapse:collapse}td{border:1px solid #CBD5CF;padding:6px 8px;vertical-align:top}td:first-child{width:34%;background:#F5F8F6}
+.montant{font-size:22px;font-weight:700}.sig{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:24px}.sig div{border-top:1px solid #14231B;padding-top:4px;font-size:12px;min-height:46px}
+button{margin:0 auto 24px;display:block;padding:9px 16px}
+@media print{body{background:#fff}main{border:0;margin:0;padding:0}button{display:none}}
+</style></head><body><main id="doc">Chargement…</main><button onclick="print()">Imprimer</button>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const m=v=>Number(v).toLocaleString('fr-FR',{minimumFractionDigits:2})+' USD',d=s=>s?new Date(String(s).slice(0,10)+'T12:00:00').toLocaleDateString('fr-FR'):'—';
+const rows=L=>'<table>'+L.map(([a,b])=>'<tr><td>'+a+'</td><td>'+b+'</td></tr>').join('')+'</table>';
+(async()=>{
+  const out=document.getElementById('doc');
+  try{
+    const p=new URLSearchParams(location.search),r=await fetch('/api/public/recettes-note?id='+encodeURIComponent(p.get('id')||'')+'&k='+encodeURIComponent(p.get('k')||'')),n=await r.json();
+    if(!r.ok)throw new Error(n.error||'Document indisponible');
+    const dgrad=n.circuit==='DGRAD';
+    out.innerHTML='<div class="demo">Prototype de démonstration BITEC — document non officiel, sans valeur de titre exécutoire'+(n.provisoire?'<br>PROVISOIRE : tarif ou clé de répartition non confirmé':'')+(n.statut_label==='Annulée'?'<br>NOTE ANNULÉE':'')+'</div>'+
+      '<h1>'+(dgrad?'Note de perception (projet)':'Note de débit (projet)')+' n° '+esc(n.numero)+'</h1><div>'+(dgrad?'Recette du pouvoir central — circuit DGRAD':'Ressource propre — budget annexe')+' · Exercice '+n.exercice+' · '+esc(n.type_label)+'</div>'+
+      '<h2>Assujetti</h2>'+rows([['Nom ou raison sociale',esc(n.redevable)],['NIF',esc(n.nif||'—')],['Adresse',esc(n.adresse||'—')],['Province',esc(n.prov)]])+
+      '<h2>Fait générateur</h2>'+rows([['Acte',esc(n.libelle)+' ('+esc(n.acte)+')'],['Service d’assiette',esc(n.entite)],['Base de taxation',esc(n.calcul.formule)],['Texte invoqué',esc(n.calcul.source)],['Note de taxation',esc(n.ref)],['Référence LOGIRAD',esc(n.logirad||'—')]])+
+      '<h2>Montant dû</h2>'+rows([['En chiffres','<span class="montant">'+m(n.montant)+'</span>'],['En lettres',esc(n.en_lettres)],['Monnaie de paiement','USD, ou CDF au cours officiel BCC du jour du paiement'],
+        ['Échéance',n.echeancier?n.echeancier.map(t=>d(t.echeance)+' : '+m(t.montant)).join('<br>'):n.delai_jours+' jours après réception'+(n.reception?' (reçue le '+d(n.reception)+')':'')],
+        ['Pénalité de retard',n.penalite_taux?n.penalite_taux+' % par jour du principal impayé':'—'],['Banque et compte de versement','À compléter par le comptable'],
+        ['Situation au '+d(n.verifie),esc(n.statut_label)+(n.situation?' — payé '+m(n.situation.paye)+', reste dû '+m(n.situation.reste):'')]])+
+      '<div class="sig"><div>Taxateur (service d’assiette)</div><div>Ordonnateur<br>'+d(n.ordonnancee)+'</div><div>Receveur<br>'+(n.prise_en_charge?d(n.prise_en_charge):'')+'</div></div>';
+  }catch(e){out.textContent=e.message}
+})();
+</script></body></html>

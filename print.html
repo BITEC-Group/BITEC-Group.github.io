@@ -54,7 +54,7 @@ const P=new URLSearchParams(location.search),T=P.get('t'),ID=P.get('id'),ROLE=P.
 const qr=(t,s=110)=>{try{const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:3,margin:0,scalable:true}).replace('<svg','<svg style="width:'+s+'px;height:'+s+'px"')}catch{return ''}};
 const usd=n=>new Intl.NumberFormat('fr-FR').format(n)+' $';
 const head=(title,num,date)=>`<div class="flag"></div><div class="hd"><svg width="46" height="46" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#fff" stroke="#0E6B38" stroke-width="2"/><path d="M26 14h12v12h12v12H38v12H26V38H14V26h12z" fill="#0E6B38"/><path d="M14 52 Q32 44 52 22" fill="none" stroke="#CE1021" stroke-width="4" stroke-linecap="round"/><path d="M18 56 Q36 50 56 30" fill="none" stroke="#F7D618" stroke-width="3" stroke-linecap="round"/></svg><div class="t"><h1>${title}</h1><small>E-Pharma · Plateforme intégrée de gestion des officines pharmaceutiques</small></div><div class="num">${esc(num)}<br><small style="font-weight:400">${esc(date)}</small></div></div>`;
-const foot='<div class="ft">Prototype de démonstration BITEC — non officiel · données fictives. Document généré électroniquement ; l’authenticité se vérifie par lecture du QR code sur E-Pharma.</div>';
+const foot='<div class="ft">Prototype de démonstration BITEC — non officiel. Document généré électroniquement ; l’authenticité se vérifie par lecture du QR code sur E-Pharma.</div>';
 let DOC=null;
 async function load(){
   try{

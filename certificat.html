@@ -119,7 +119,7 @@ async function init(){
    <div class="sealslot">${EPSec.seal(c.numero,'ENREGISTRÉ')}</div>${P.get('holo')==='0'?'':'<div class="holoslot">'+EPSec.holo(c.numero)+'</div>'}
    <div class="oblig">Le titulaire est tenu d’afficher le présent certificat dans l’établissement, de renouveler son agrément chaque année et de déclarer tout changement de pharmacien responsable, d’adresse ou d’activité.</div>
    <div class="foot"><div class="sign"><div class="l">Le Directeur Général${c.signataire?`<br><span style="font-weight:400">${esc(c.signataire)}</span>`:''}</div></div>
-    <div class="ver">Vérifié sur E-Pharma le ${new Date(c.verified_at).toLocaleString('fr-FR')} · Statut lu en temps réel sur le registre national<br><span class="demo">Prototype de démonstration BITEC — données fictives, document non officiel</span></div>
+    <div class="ver">Vérifié sur E-Pharma le ${new Date(c.verified_at).toLocaleString('fr-FR')} · Statut lu en temps réel sur le registre national<br><span class="demo">Prototype de démonstration BITEC — document non officiel</span></div>
     <div class="sign"><div class="l">Le Pharmacien Inspecteur</div></div></div>
   </div>`;
   EPSec.layers($('#sheet'),297,210);

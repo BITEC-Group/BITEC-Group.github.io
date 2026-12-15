@@ -111,7 +111,7 @@ async function init(){
    <div class="sealslot" style="bottom:14mm">${EPSec.seal(d.numero_autorisation,'ENREGISTRÉ')}</div>${P.get('holo')==='0'?'':'<div class="holoslot">'+EPSec.holo(d.numero_autorisation)+'</div>'}
    <div class="oblig" style="margin:0 100mm 2mm 52mm">Le titulaire doit présenter cette autorisation à la douane et à l’OCC. Toute modification de quantité, de produit ou de valeur CAF excédant les tolérances entraîne un complément de redevance ou le blocage du dossier.</div>
    <div class="foot"><div class="sign"><div class="l">Le Directeur Général</div></div>
-    <div class="ver">Vérifié sur E-Pharma le ${new Date(d.verified_at).toLocaleString('fr-FR')} · Statut lu en temps réel sur le registre national<br><span class="demo">Prototype de démonstration BITEC — données fictives, document non officiel</span></div>
+    <div class="ver">Vérifié sur E-Pharma le ${new Date(d.verified_at).toLocaleString('fr-FR')} · Statut lu en temps réel sur le registre national<br><span class="demo">Prototype de démonstration BITEC — document non officiel</span></div>
     <div class="sign"><div class="l">Le Pharmacien Inspecteur</div></div></div>
   </div>`;
   EPSec.layers($('#sheet'),297,210);fit();

@@ -120,7 +120,7 @@ a.tile .ico{font-size:30px}a.tile small{color:var(--mute)}a.tile b,a.tile small,
 </head>
 <body>
 <div class="flag"></div>
-<div style="background:#FFF3C4;color:#5A4500;text-align:center;font-size:12px;padding:3px 8px;border-bottom:1px solid #E6D27A">Prototype de démonstration BITEC — non officiel · données 100 % fictives · <a href="/m/" style="color:inherit">Version mobile</a></div>
+<div style="background:#FFF3C4;color:#5A4500;text-align:center;font-size:12px;padding:3px 8px;border-bottom:1px solid #E6D27A">Prototype de démonstration BITEC — non officiel · <a href="/m/" style="color:inherit">Version mobile</a></div>
 <header>
   <button id="menuBtn" aria-label="Menu">☰</button>
   <button class="navb" id="navBack" title="Page précédente">◀</button><button class="navb" id="navFwd" title="Page suivante">▶</button><button class="navb" id="navHome" title="Retour à l’accueil">🏠 Accueil</button>
@@ -276,7 +276,7 @@ function buildRole(){
   $('#role').value=PID}
 function buildNav(){
   $('#nav').innerHTML=ROLES[ROLE].m.map(k=>`<a href="#${k}" class="${k===CUR?'on':''}"><span class="dot"></span>${MODS[k][0]}</a>`).join('')+
-  `<h6>Plateforme</h6><div class="note" style="margin:6px 8px">Version démonstration — données simulées stockées dans la base SQL du serveur. Aucune entité réelle.</div>`;
+  `<h6>Plateforme</h6><div class="note" style="margin:6px 8px">Version de démonstration, non officielle.</div>`;
 }
 $('#role').onchange=async e=>{
   const p=PERSONAS.find(x=>x.id===e.target.value);if(!p)return;PID=p.id;ROLE=p.role;if(ROLE==='med')DOCID=p.ref;if(ROLE==='pharma')DB.pharmaOff=p.ref;
@@ -303,7 +303,7 @@ function go(){
   if(window._map){window._map.remove();window._map=null}
   buildNav();$('#nav').classList.remove('open');
   const v=$('#view');v.innerHTML='';
-  ({dash:vDash,map:vMap,reg:vReg,supply:vSupply,rx:vRx,pharma:vPharma,insp:vInsp,titles:vTitles,reports:vReports,sources:vSources,licences:vLic,products:vProducts,roles:vRoles,home:vHome,messages:vMessages,signalements:vSignalements,tarifs:vTarifs,imports:vImports,pharmaco:vPharmaco,ouvertures:vOuvertures})[CUR](v);updCrumbs();
+  ({dash:vDash,map:vMap,reg:vReg,supply:vSupply,rx:vRx,pharma:vPharma,insp:vInsp,titles:vTitles,reports:vReports,sources:vSources,licences:vLic,products:vProducts,roles:vRoles,home:vHome,messages:vMessages,signalements:vSignalements,tarifs:vTarifs,imports:vImports,pharmaco:vPharmaco,ouvertures:vOuvertures,ptps:window.vPtps,collecte:window.vCollecte,rappels:window.vRappels,connecteurs:window.vConnecteurs,securite:window.vSecurite,recettes:window.vRecettes,parametrage:window.vParametrage})[CUR](v);updCrumbs();
   window.scrollTo(0,0);
 }
 const head=(t,s)=>`<h1>${t}</h1><div class="sub">${s}</div>`;
@@ -912,10 +912,10 @@ const SES={get tok(){try{return localStorage.getItem('ep_token')}catch{return nu
 function applySession(){const u=SES.tok&&SES.user;if(!u)return;PID=u.id;ROLE=u.role;if(ROLE==='med')DOCID=u.ref;if(ROLE==='pharma')DB.pharmaOff=u.ref}
 function showLogin(msg){
   $('#view').innerHTML='<div class="card" style="max-width:380px;margin:40px auto"><h3>Connexion à E-Pharma</h3><div class="sub">Ce serveur exige une authentification.</div>'+(msg?'<div class="err" style="margin:8px 0">'+esc(msg)+'</div>':'')+
-   '<label>Identifiant ou e-mail</label><input id="lg_u" autocomplete="username" autofocus><label>Mot de passe</label><input id="lg_p" type="password" autocomplete="current-password"><p><button id="lg_go">Se connecter</button></p></div>';
+   '<label>Identifiant ou e-mail</label><input id="lg_u" autocomplete="username" autofocus><label>Mot de passe</label><input id="lg_p" type="password" autocomplete="current-password"><label>Code de vérification (si la double authentification est activée)</label><input id="lg_o" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><p><button id="lg_go">Se connecter</button></p></div>';
   const go1=async()=>{const b=$('#lg_go');b.disabled=true;
-    try{const r=await EP.api('POST','/api/auth/login',{login:$('#lg_u').value,password:$('#lg_p').value},{online:true});SES.set(r.token,r.user);location.reload()}
-    catch(e){showLogin(e.message)}};
+    try{const r=await EP.api('POST','/api/auth/login',{login:$('#lg_u').value,password:$('#lg_p').value,otp:$('#lg_o').value},{online:true});SES.set(r.token,r.user);if(r.user.mustChange)location.hash='securite';location.reload()}
+    catch(e){const u_=$('#lg_u').value,p_=$('#lg_p').value;showLogin(e.message);$('#lg_u').value=u_;if(/MFA/.test(e.message)){$('#lg_p').value=p_;$('#lg_o').focus()}}};
   $('#lg_go').onclick=go1;$('#lg_p').onkeydown=e=>{if(e.key==='Enter')go1()}}
 function authBtn(){const b=$('#authBtn'),s=$('#role');if(!b)return;const u=SES.tok&&SES.user;
   if(u){b.textContent='⎋ Déconnexion';b.title='Connecté : '+u.nom+' ('+(u.roleLabel||u.role)+')';b.onclick=()=>{SES.clear();location.reload()};if(s)s.style.display='none'}   // le jeton fixe le profil : le sélecteur de démonstration est masqué
@@ -935,6 +935,11 @@ setInterval(()=>{if(EP.isOnline())loadBell()},60000);
 <script src="/imports-ui.js"></script>
 <script src="/pharmaco-ui.js"></script>
 <script src="/ouvertures-ui.js"></script>
+<script src="/gs1.js"></script>
+<script src="/scan.js"></script>
+<script src="/appui-ui.js"></script>
+<script src="/parametrage-ui.js"></script>
+<script src="/recettes-ui.js"></script>
 <script src="/rdc-map.js"></script>
 <script src="/dash-click.js"></script>
 </body>

@@ -53,7 +53,7 @@ a.btn{display:inline-block;text-decoration:none;padding:8px 12px;border-radius:1
   <img src="/assets/brand/E-Pharma_symbole_64px.png" width="34" height="34" alt="E-Pharma" style="border-radius:8px">
   <div><b>E-Pharma</b><small>Pharmacies agréées · Médicaments autorisés</small></div>
 </header>
-<div class="demo">Prototype de démonstration BITEC — données fictives, non officiel</div>
+<div class="demo">Prototype de démonstration BITEC — non officiel</div>
 <main id="v"></main>
 <nav class="tabs" id="tabs"></nav>
 
@@ -65,6 +65,9 @@ a.btn{display:inline-block;text-decoration:none;padding:8px 12px;border-radius:1
 <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="/rdc-map.js"></script>
+<script src="/gs1.js"></script>
+<script src="/scan.js"></script>
+<script src="/i18n.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -73,7 +76,7 @@ const safe=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k
 let ROLE='pharma',LOC=safe('ep_loc'),REF=null,TAB='home',MAP=null;
 let USER='',UID='',PROVGEO=null,BOOT=null,LOCAL={catalog:[],officines:[]};
 async function api(m,u,b,role){
-  const r=role||ROLE;const o={role:r==='x'?undefined:r,user:r==='x'?undefined:USER,uid:r==='x'?undefined:UID,label:({'POST /api/pv':'Nouveau PV','POST /api/pv/*/pay':'Encaissement PV'}[m+' '+u]||m+' '+u.replace('/api/',''))};
+  const r=role||ROLE;const o={role:r==='x'?undefined:r,user:r==='x'?undefined:USER,uid:r==='x'?undefined:UID,terminal:r==='x'||typeof TERM==='undefined'?undefined:TERM,label:({'POST /api/pv':'Nouveau PV','POST /api/pv/*/pay':'Encaissement PV'}[m+' '+u]||m+' '+u.replace('/api/',''))};
   if(u==='/api/rx/verify'){o.noQueue=true;o.offline=async()=>{                // vérification hors ligne à partir des ordonnances déjà chargées
     const id=(String(b.payload).match(/RX-\d{4}-\d{6}/)||[])[0],x=BOOT&&BOOT.rx.find(z=>z.id===id);if(!x)throw Object.assign(new Error('Hors ligne : ordonnance inconnue de cet appareil'),{offline:true});
     const p=String(b.payload).split('|');if(p.length>3&&p[3]!==x.sig)throw new Error('Signature invalide : ordonnance altérée ou falsifiée');return x}}
@@ -111,9 +114,9 @@ function tabs(){$('#tabs').innerHTML=TABS.map(t=>'<button class="'+(t[0]===TAB?'
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(b.dataset.t==='home')TABH=['home'];go(b.dataset.t)});
   $('#mBack').style.display=TABH.length>1&&TAB!=='home'?'':'none'}
 $('#mBack').onclick=back;$('#mHome').onclick=()=>{TABH=['home'];go('home')};
-function render(){tabs();if(MAP){MAP.remove();MAP=null}RT.layer=RT.pin=RT.dest=null;stopCam();({home:vHome,near:vNear,med:vMed,check:vCheck,report:vReport,pro:vPro})[TAB]($('#v'));window.scrollTo(0,0)}
+function render(){tabs();if(MAP){MAP.remove();MAP=null}RT.layer=RT.pin=RT.dest=null;stopCam();if(window.EPScan)EPScan.stop();({home:vHome,near:vNear,med:vMed,check:vCheck,report:vReport,pro:vPro})[TAB]($('#v'));window.scrollTo(0,0)}
 function vHome(v){
-  const T=[['near','📍','Pharmacies près de moi','Trouvez les pharmacies agréées autour de vous'],['med','💊','Trouver un médicament','Disponibilité en stock dans les pharmacies proches'],['check','✔️','Vérifier un médicament','Est-il autorisé par le régulateur ?'],['report','🚨','Signaler une officine ou une vente illégale','Officine suspecte, plainte, vente à l’étalage'],['pro','🩺','Espace professionnel','Pharmaciens et inspecteurs : délivrance, PV, paiement']];
+  const T=[['near','📍','Pharmacies près de moi','Trouvez les pharmacies agréées autour de vous'],['med','💊','Trouver un médicament','Disponibilité en stock dans les pharmacies proches'],['check','✔️','Vérifier une boîte ou un médicament','Scannez le code, ou cherchez par nom'],['report','🚨','Signaler une officine ou une vente illégale','Officine suspecte, plainte, vente à l’étalage'],['pro','🩺','Espace professionnel','Pharmaciens et inspecteurs : délivrance, PV, paiement']];
   v.innerHTML='<div id="map" class="hmap"></div><div class="row" style="margin-bottom:10px"><button class="alt" id="hmAll">🇨🇩 Vue RDC</button><button class="blue" id="hmHere">📍 Ma zone</button></div><div id="rt"></div><div id="hn"><div class="card">Localisation en cours…</div></div>'+locBox()+'<h2>Bienvenue sur E-Pharma</h2><div class="note">Application utilisable sans connexion : vos données sont enregistrées sur l’appareil et synchronisées automatiquement au retour du réseau. Touchez la carte pour choisir un lieu, ou une pharmacie pour obtenir son itinéraire.</div>'+offBanner()+T.map(x=>'<button class="tile" data-go="'+x[0]+'"><span>'+x[1]+'</span><div><b>'+x[2]+'</b><small>'+x[3]+'</small></div></button>').join('');
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   bindLoc(()=>vHome(v));homeMap()}
@@ -214,7 +217,7 @@ async function route(d,mode){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rt],[data-mode],[data-rtx]');if(!b)return;
   if(b.dataset.rtx){rtEnd();return}
   if(b.dataset.mode){if(RT.dest)route(RT.dest,b.dataset.mode);return}
-  const d=DEST[b.dataset.rt];if(d){route(d);if(MAP)MAP.closePopup()}});
+  const d=DEST[b.dataset.rt];if(d){if(TAB==='pro'){ensureProMap();if(!LOC)locate()}route(d);if(MAP)MAP.closePopup()}});
 function mapBase(zoomFallback){
   const m=L.map('map',{maxZoom:19}).setView(LOC?[LOC.lat,LOC.lon]:[-4.325,15.322],LOC?15:zoomFallback||11);
   epTileLayer({labels:true}).addTo(m);
@@ -262,11 +265,11 @@ function sigForm(agent){
   '<label>Province</label><select id="sg_p">'+provs.map(p=>'<option>'+esc(p.n)+'</option>').join('')+'</select><label>Entité administrative (commune, territoire, quartier)</label><input id="sg_e" list="sg_el" autocomplete="off"><datalist id="sg_el"></datalist>'+
   '<label>Avenue / rue (liste de la commune)</label><input id="sg_av" list="sg_avl" autocomplete="off" placeholder="Choisir dans la liste ou saisir"><datalist id="sg_avl"></datalist><label>Officine concernée (si elle est enregistrée)</label><select id="sg_o"><option value="">— Non listée ou inconnue —</option></select><label>Nom ou repère (enseigne, marché, avenue…)</label><input id="sg_n">'+
   '<label>Description des faits</label><textarea id="sg_d" rows="3" placeholder="Que s’est-il passé ? Que vend-on, où, depuis quand ?"></textarea><label>Produits concernés (facultatif)</label><input id="sg_pr">'+
-  '<div class="row" style="margin-top:8px"><button class="alt" id="sg_gps">📍 Ajouter ma position</button></div><div class="note" id="sg_gs"></div><input id="sg_w" style="position:absolute;left:-9999px" tabindex="-1" autocomplete="off" aria-hidden="true">'+
+  '<label>Code de la boîte suspecte (facultatif : scan ou saisie)</label><div id="sg_scan"></div><div class="note" id="sg_scm"></div><div class="row" style="margin-top:8px"><button class="alt" id="sg_gps">📍 Ajouter ma position</button></div><div class="note" id="sg_gs"></div><input id="sg_w" style="position:absolute;left:-9999px" tabindex="-1" autocomplete="off" aria-hidden="true">'+
   (agent?'':'<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="sg_a" style="width:22px;height:22px"> Rester anonyme</label><div id="sg_cw"><label>Contact (facultatif)</label><input id="sg_c" placeholder="Téléphone ou e-mail"></div>')+
   '<div style="margin-top:8px"><button class="block" id="sg_ok">Envoyer le signalement</button></div><div id="sg_m"></div></div>'}
 function bindSigForm(agent){
-  let pos=null;
+  let pos=null;bindSigScan();
   const fillEnt=async()=>{const p=$('#sg_p').value;let L=[];
     try{L=await api('GET','/api/public/entites?prov='+encodeURIComponent(p),null,'x')}catch{L=[...new Set(LOCAL.officines.filter(o=>o.prov===p).map(o=>o.entite))]}
     $('#sg_el').innerHTML=L.map(x=>'<option value="'+esc(x)+'">').join('');fillOff()};
@@ -283,7 +286,7 @@ function bindSigForm(agent){
       ()=>{$('#sg_gs').textContent='Position refusée ou indisponible : le signalement reste valable sans position.'},{enableHighAccuracy:true,timeout:12000})};
   if(!agent)$('#sg_a').onchange=e=>{$('#sg_cw').style.display=e.target.checked?'none':''};
   $('#sg_ok').onclick=async()=>{
-    const body={type:$('#sg_t').value,prov:$('#sg_p').value,entite:$('#sg_e').value.trim(),avenue:$('#sg_av').value.trim(),officine_id:$('#sg_o').value||undefined,nom_libre:$('#sg_n').value.trim(),description:$('#sg_d').value.trim(),produits:$('#sg_pr').value.trim(),website:$('#sg_w').value,...(pos||{})};
+    const body={type:$('#sg_t').value,prov:$('#sg_p').value,entite:$('#sg_e').value.trim(),avenue:$('#sg_av').value.trim(),officine_id:$('#sg_o').value||undefined,nom_libre:$('#sg_n').value.trim(),description:$('#sg_d').value.trim(),produits:$('#sg_pr').value.trim(),website:$('#sg_w').value,...(pos||{}),...(SIGSCAN?{scan:SIGSCAN}:{})};
     if(!agent){body.anonyme=$('#sg_a').checked;body.contact=$('#sg_c').value.trim()}
     if(body.description.length<10){$('#sg_m').innerHTML='<div class="err">Décrivez la situation (au moins 10 caractères).</div>';return}
     $('#sg_ok').disabled=true;
@@ -316,7 +319,7 @@ async function agentView(P){
   bindSigForm(true);
   let L=[];try{L=await api('GET','/api/signalements')}catch(e){$('#sg_list').innerHTML='<div class="err">'+esc(e.message)+'</div>';return}
   const lbl={recu:'Reçu',en_verification:'En vérification',confirme:'Confirmé',non_fonde:'Non fondé',transmis:'Transmis',classe:'Classé'};
-  $('#sg_list').innerHTML=L.length?L.slice(0,30).map(x=>'<div class="card"><b>'+esc(x.ref)+'</b> <span class="tag '+(x.status==='confirme'?'bad':x.status==='recu'?'info':'warn')+'">'+esc(lbl[x.status])+'</span><br><small>'+esc(x.type_lbl)+' · '+esc(x.prov)+(x.entite?' / '+esc(x.entite):'')+'</small><div style="margin:6px 0">'+esc(x.description.slice(0,160))+'</div>'+(x.lat?'<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+x.lat+','+x.lon+'">Itinéraire</a> ':'')+(SIGN[x.status]||[]).filter(s=>ROLE!=='verif'||['en_verification','confirme','non_fonde'].includes(s)).map(s=>'<button class="alt" data-s="'+x.id+'|'+s+'">'+esc(lbl[s])+'</button>').join(' ')+'</div>').join(''):'<div class="note">Aucun signalement pour votre province.</div>';
+  $('#sg_list').innerHTML=L.length?L.slice(0,30).map(x=>'<div class="card"><b>'+esc(x.ref)+'</b> <span class="tag '+(x.status==='confirme'?'bad':x.status==='recu'?'info':'warn')+'">'+esc(lbl[x.status])+'</span><br><small>'+esc(x.type_lbl)+' · '+esc(x.prov)+(x.entite?' / '+esc(x.entite):'')+'</small><div style="margin:6px 0">'+esc(x.description.slice(0,160))+'</div>'+(x.lat?itin({id:'sig'+x.id,nom:x.ref,lat:x.lat,lon:x.lon})+' ':'')+(SIGN[x.status]||[]).filter(s=>ROLE!=='verif'||['en_verification','confirme','non_fonde'].includes(s)).map(s=>'<button class="alt" data-s="'+x.id+'|'+s+'">'+esc(lbl[s])+'</button>').join(' ')+'</div>').join(''):'<div class="note">Aucun signalement pour votre province.</div>';
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{const [id,s]=b.dataset.s.split('|');const note=prompt('Note de vérification (facultatif)')||'';
     try{const r=await api('PATCH','/api/signalements/'+id,{status:s,note});if(r.queued)alert(r.message);agentView(P)}catch(e){alert(e.message)}})}
 
@@ -324,7 +327,7 @@ async function agentView(P){
 let CAM=null;
 function stopCam(){if(CAM){CAM.getTracks().forEach(t=>t.stop());CAM=null}}
 async function vPro(v){
-  v.innerHTML='<h2>Espace professionnel</h2>'+offBanner()+'<div id="inbox"></div><div class="card"><label>Profil (démonstration — en production : connexion sécurisée)</label><select id="who"></select><div id="pro"></div></div>';
+  v.innerHTML='<h2>Espace professionnel</h2>'+offBanner()+'<div id="inbox"></div><div class="card"><label>Profil (démonstration — en production : connexion sécurisée)</label><select id="who"></select><div id="pnav"></div><div id="pro"></div></div>';
   let PERS=[];try{PERS=(await EP.api('GET','/api/users/demo',null,{})).filter(p=>['pharma','insp','verif','dp'].includes(p.role))}catch{}
   if(!PERS.length){$('#pro').innerHTML='<div class="err">Profils indisponibles : connectez-vous au moins une fois pour les enregistrer sur cet appareil.</div>';return}
   const P=PERS.find(p=>p.id===safe('ep_who'))||PERS[0];
@@ -332,6 +335,7 @@ async function vPro(v){
   $('#who').onchange=e=>{safe('ep_who',e.target.value);vPro(v)};
   ROLE=P.role;USER=P.role==='pharma'?P.ref:P.id;UID=P.id;if(ROLE!=='pharma')inbox();
   let offs=[];try{offs=await api('GET','/api/pro/officines')}catch(e){$('#pro').innerHTML='<div class="err">'+esc(e.message)+'</div>';return}
+  if(await proNav(v,P,offs))return;
   const sc=P.role==='insp'&&P.province?'<div class="note">Périmètre : <b>'+esc(P.province)+'</b> (vous ne voyez que les officines de votre province)</div>':'';
   if(ROLE==='pharma'){
     const mine=offs.find(o=>o.id===USER);try{BOOT=await api('GET','/api/bootstrap')}catch{}
@@ -347,16 +351,17 @@ async function vPro(v){
   }else if(ROLE==='verif'||ROLE==='dp'){await agentView(P)}else{
     if(!REF)try{REF=await api('GET','/api/ref',null,'x')}catch{}
     const fines=REF?REF.fines:[];
-    $('#pro').innerHTML=sc+'<label>Officine inspectée</label><select id="off">'+offs.map(o=>'<option value="'+o.id+'">'+esc(o.nom)+' — '+esc(o.entite)+'</option>').join('')+'</select><label>Infractions constatées</label>'+fines.map((f,i)=>'<label style="display:flex;gap:8px;color:var(--ink);font-size:14.5px;margin:6px 0"><input type="checkbox" class="fx" value="'+i+'" style="width:22px;height:22px"> <span style="flex:1">'+esc(f[0])+'</span><b>'+f[1]+' $</b></label>').join('')+'<label>Observations</label><textarea id="ob" rows="2"></textarea><div style="margin-top:8px"><button class="block" id="pvgo">Générer le PV</button></div><div id="pvout"></div>';
-    $('#pvgo').onclick=async()=>{try{const p=await api('POST','/api/pv',{offId:$('#off').value,fines:[...document.querySelectorAll('.fx:checked')].map(c=>+c.value),obs:$('#ob').value});
-      if(p.queued){$('#pvout').innerHTML='<div class="okm">'+esc(p.message)+'</div>';return}showPv(p)}catch(e){$('#pvout').innerHTML='<div class="err">'+esc(e.message)+'</div>'}}}
+    $('#pro').innerHTML=sc+'<label>Officine inspectée</label><select id="off">'+offs.map(o=>'<option value="'+o.id+'">'+esc(o.nom)+' — '+esc(o.entite)+'</option>').join('')+'</select><label>Infractions constatées</label>'+fines.map((f,i)=>'<label style="display:flex;gap:8px;color:var(--ink);font-size:14.5px;margin:6px 0"><input type="checkbox" class="fx" value="'+i+'" style="width:22px;height:22px"> <span style="flex:1">'+esc(f[0])+'</span><b>'+f[1]+' $</b></label>').join('')+'<label>Boîtes contrôlées (scan joint au PV)</label><div id="pv_scan"></div><div id="pv_scl"></div><label>Observations</label><textarea id="ob" rows="2"></textarea><div style="margin-top:8px"><button class="block" id="pvgo">Générer le PV</button></div><div id="pvout"></div>';
+    $('#pvgo').onclick=async()=>{try{const p=await api('POST','/api/pv',{offId:$('#off').value,fines:[...document.querySelectorAll('.fx:checked')].map(c=>+c.value),obs:$('#ob').value,scans:PVSCANS});
+      if(p.queued){$('#pvout').innerHTML='<div class="okm">'+esc(p.message)+'</div>';return}showPv(p)}catch(e){$('#pvout').innerHTML='<div class="err">'+esc(e.message)+'</div>'}};bindPvScan()}
 }
 function showRx(r){
-  $('#rxout').innerHTML='<div class="okm">Signature vérifiée — '+esc(r.id)+' · '+esc(r.patient)+'<br><a class="btn" target="_blank" rel="noopener" href="'+docLink('rx',r.id)+'">Voir / imprimer l’ordonnance</a></div>'+r.lines.map((l,i)=>{const rest=l.qty-l.done;return '<div class="item"><div class="m"><b>'+esc(l.name||l.pid)+'</b> <small>'+esc(l.poso)+'</small><br><small>Prescrit '+l.qty+' · délivré '+l.done+'</small></div><div class="d">'+(rest?'<input type="number" id="q'+i+'" min="0" max="'+rest+'" value="'+rest+'" style="width:84px">':'<span class="tag ok">Soldé</span>')+'</div></div>'}).join('')+'<button class="block" id="dlv" style="margin-top:8px">Valider la délivrance</button><div id="dm"></div>';
-  $('#dlv').onclick=async()=>{const lines=r.lines.map((l,i)=>{const e=$('#q'+i);return e?{pid:l.pid,qty:+e.value||0}:null}).filter(Boolean);
+  $('#rxout').innerHTML='<div class="okm">Signature vérifiée — '+esc(r.id)+' · '+esc(r.patient)+'<br><a class="btn" target="_blank" rel="noopener" href="'+docLink('rx',r.id)+'">Voir / imprimer l’ordonnance</a></div>'+r.lines.map((l,i)=>{const rest=l.qty-l.done;return '<div class="item"><div class="m"><b>'+esc(l.name||l.pid)+'</b> <small>'+esc(l.poso)+'</small><br><small>Prescrit '+l.qty+' · délivré '+l.done+'</small></div><div class="d">'+(rest?'<input type="number" id="q'+i+'" min="0" max="'+rest+'" value="'+rest+'" style="width:84px">':'<span class="tag ok">Soldé</span>')+'</div></div>'}).join('')+'<label>Boîtes délivrées : scannez chaque boîte (vérification PTPS et rappels)</label><div id="dl_scan"></div><div class="note" id="dl_scl"></div><button class="block" id="dlv" style="margin-top:8px">Valider la délivrance</button><div id="dm"></div>';
+  const boxes=[];EPScan.widget($('#dl_scan'),c=>{if(!boxes.includes(c))boxes.push(c);$('#dl_scan input').value='';$('#dl_scl').innerHTML=boxes.map(x=>{const g=GS1.parse(x);return '✓ GTIN '+esc(g.gtin)+(g.lot?' · lot '+esc(g.lot):'')}).join('<br>')},{labels:{check:'Ajouter'}});
+  $('#dlv').onclick=async()=>{const lines=r.lines.map((l,i)=>{const e=$('#q'+i);return e?{pid:l.pid,qty:+e.value||0}:null}).filter(Boolean);if(boxes.length&&lines.length)lines[0].scans=boxes;
     try{const n=await api('POST','/api/rx/'+r.id+'/deliver',{officine:USER,lines});
       if(n.queued){$('#rxout').innerHTML='<div class="okm">'+esc(n.message)+'</div>';return}
-      $('#rxout').innerHTML='<div class="okm">Délivrance enregistrée — ordonnance '+esc(n.status)+'. Stock mis à jour.<br><a class="btn" target="_blank" rel="noopener" href="'+docLink('rx',n.id)+'">Voir / imprimer</a></div>'}catch(e){$('#dm').innerHTML='<div class="err">'+esc(e.message)+'</div>'}}}
+      $('#rxout').innerHTML='<div class="okm">Délivrance enregistrée — ordonnance '+esc(n.status)+'. Stock mis à jour.'+(n.quarantaine?'<br>⚠ Lots en quarantaine ignorés : '+esc(n.quarantaine.join(', ')):'')+'<br><a class="btn" target="_blank" rel="noopener" href="'+docLink('rx',n.id)+'">Voir / imprimer</a></div>'}catch(e){$('#dm').innerHTML='<div class="err">'+esc(e.message)+'</div>'}}}
 function showPv(p){
   $('#pvout').innerHTML='<div class="okm"><b>'+esc(p.id)+'</b> — '+esc(p.off)+'<br>Total : <b>'+p.total+' $</b><br><a class="btn" target="_blank" rel="noopener" href="'+docLink('pv',p.id)+'">Voir / imprimer le PV</a></div>'+
    (p.total?'<label>Mode de paiement</label><select id="pm"><option>Carte bancaire (POS)</option><option>Mobile money</option><option>Espèces (reçu)</option><option>QR code de paiement</option><option>Lien de paiement (SMS / WhatsApp)</option></select><div style="margin-top:8px"><button class="block blue" id="pay">Continuer</button></div><div id="pm2"></div>':'');
@@ -379,5 +384,6 @@ window.addEventListener('ep-synced',e=>{
   if(TAB==='pro'||TAB==='report')render()});
 (async()=>{try{REF=await api('GET','/api/ref',null,'x')}catch{}try{PROVGEO=await (await fetch('/prov.json')).json()}catch{}render();loadLocal()})();
 </script>
+<script src="/m/appui.js"></script>
 </body>
 </html>
