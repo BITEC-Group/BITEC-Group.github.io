@@ -270,4 +270,14 @@ async function tExport(b){
   card('Dictionnaire ('+d.tables.length+' tables, moteur '+E(d.moteur)+')',table(['Table','Description','Colonnes','Lignes'],d.tables.map(t=>['<code>'+E(t.table)+'</code>',E(t.description),'<small>'+t.colonnes.map(c=>E(c.nom)).join(', ')+'</small>',nb(t.lignes)])));
   el('ex_d').onclick=()=>download('e-pharma-dictionnaire.json',d);
   el('ex_ok').onclick=()=>act(async()=>{if(!confirm('Exporter toutes les données, y compris les données personnelles ?'))return;el('ex_x').innerHTML=msg('Préparation…');const r=await direct('POST','/api/export/complet',{motif:el('ex_m').value});download('e-pharma-export-'+new Date().toISOString().slice(0,10)+'.json',r);el('ex_x').innerHTML=msg('Export généré.')},'ex_x')}
+/* Bouton d'en-tête : synchronisation immédiate avec la cartographie ACOREP en ligne (mêmes droits que l'onglet « Terrain & cartographie ») */
+(()=>{const ref=$('#authBtn');if(!ref)return;
+  const b=document.createElement('button');b.id='acrSyncTop';b.className='navb';b.style.cssText='margin-left:8px;white-space:nowrap';b.textContent='⟳ ACOREP';b.title='Synchroniser avec la cartographie ACOREP';ref.after(b);
+  const show=()=>{b.style.display=['admin','dg','dga','manager'].includes(ROLE)?'':'none'};
+  const nav=window.buildNav;window.buildNav=function(){nav.apply(this,arguments);show()};show();
+  b.onclick=async()=>{if(!confirm('Lire maintenant la cartographie ACOREP en ligne et mettre à jour le registre des établissements ?'))return;
+    b.disabled=true;b.textContent='⟳ Synchronisation…';
+    try{const r=await direct('POST','/api/acorep/sync-now');if(r.ok){await refresh();go()}alert((r.ok?'Synchronisation ACOREP : ':'Synchronisation impossible : ')+r.message+(r.recus?' ('+r.recus+' établissements lus)':''))}
+    catch(e){alert('Synchronisation impossible : '+e.message)}
+    finally{b.disabled=false;b.textContent='⟳ ACOREP'}}})();
 })();
