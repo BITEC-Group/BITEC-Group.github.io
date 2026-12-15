@@ -178,7 +178,7 @@ let PRODUCTS=[ // id, dci, forme, classe, autorisé, contrôlé
  ['P15','Diazépam 5 mg','Comprimé','Psychotrope',1,1],['P16','Tramadol 50 mg','Gélule','Antalgique opioïde',1,1],
  ['P17','Ceftriaxone 1 g','Injectable','Antibiotique',1,0],['P18','Fer + acide folique','Comprimé','Nutrition',1,0],
  ['P19','Insuline humaine 100 UI/ml','Injectable','Antidiabétique',1,1],['P20','Vitamine A 200 000 UI','Capsule','Nutrition',1,0],
- ['X01','Tramadol 225 mg (non enregistré)','Comprimé','Opioïde',0,1],['X02','Sirop « Toux-Max » (lot suspect)','Sirop','Antitussif',0,0],
+ ['X01','Tramadol 500 mg (non enregistré)','Comprimé','Opioïde',0,1],['X02','Sirop « Toux-Max » (lot suspect)','Sirop','Antitussif',0,0],
  ['X03','Artésunate monothérapie orale','Comprimé','Antipaludique',0,0]];
 let PROD=new Proxy(Object.fromEntries(PRODUCTS.map(p=>[p[0],p])),{get:(t,k)=>t[k]||[k,String(k),'','',0,0]});
 let DOCTORS=[['MD01','Dr Mukendi Kabasele','Kinshasa','CNOM 11204'],['MD02','Dr Ilunga Mwamba','Haut-Katanga','CNOM 20877'],['MD03','Dr Bahati Safari','Nord-Kivu','CNOM 31550'],['MD04','Dr Lukusa Tshimanga','Kasaï-Oriental','CNOM 09922'],['MD05','Dr Mavungu Nsimba','Kongo-Central','CNOM 17766']];
@@ -186,16 +186,18 @@ const FINES=[['Absence de pharmacien responsable',500],['Produits périmés dét
 const SETTINGS={minDist:500,cardFee:50,fineRate:1};
 const PLANS=[['Officine',15],['Dépôt / grossiste',60],['Importateur',250],['Prescripteur (médecin)',5],['Établissement de santé (multi-prescripteurs)',40]];
 const ROLES={
-  admin:{n:'Administrateur système',m:['home','messages','dash','map','reg','products','supply','rx','insp','signalements','titles','reports','tarifs','roles','sources','licences']},
-  dg:{n:'Directeur Général',m:['home','messages','dash','map','reg','products','supply','rx','insp','signalements','titles','reports','tarifs','roles','sources']},
-  dga:{n:'Directeur Général Adjoint',m:['home','messages','dash','map','reg','products','supply','rx','insp','signalements','titles','reports','tarifs','roles','sources']},
-  dp:{n:'Directeur provincial',m:['home','messages','dash','map','reg','products','supply','insp','signalements','titles','reports','sources']},
-  manager:{n:'Manager',m:['home','messages','dash','map','reg','products','supply','rx','insp','signalements','titles','reports','tarifs','sources','licences']},
-  insp:{n:'Inspecteur',m:['home','messages','dash','map','reg','products','insp','signalements','supply','titles']},
-  pharma:{n:'Gestionnaire d’officine',m:['home','pharma','products','supply','rx']},
+  admin:{n:'Administrateur système',m:['home','messages','dash','map','reg','products','supply','distribution','rx','insp','signalements','titles','reports','tarifs','roles','sources','licences']},
+  dg:{n:'Directeur Général',m:['home','messages','dash','map','reg','products','supply','distribution','rx','insp','signalements','titles','reports','tarifs','roles','sources']},
+  dga:{n:'Directeur Général Adjoint',m:['home','messages','dash','map','reg','products','supply','distribution','rx','insp','signalements','titles','reports','tarifs','roles','sources']},
+  dp:{n:'Directeur provincial',m:['home','messages','dash','map','reg','products','supply','distribution','insp','signalements','titles','reports','sources']},
+  manager:{n:'Manager',m:['home','messages','dash','map','reg','products','supply','distribution','rx','insp','signalements','titles','reports','tarifs','sources','licences']},
+  insp:{n:'Inspecteur',m:['home','messages','dash','map','reg','products','insp','signalements','supply','distribution','titles']},
+  grossiste:{n:'Grossiste',m:['home','messages','distribution','products']},
+  industriel:{n:'Fabricant / importateur',m:['home','messages','distribution','products']},
+  pharma:{n:'Gestionnaire d’officine',m:['home','pharma','distribution','products','supply','rx']},
   med:{n:'Médecin',m:['home','rx','products']},
   verif:{n:'Agent de vérification',m:['home','messages','signalements','map','products']}};
-const MODS={home:['Accueil'],messages:['Messagerie'],signalements:['Signalements'],tarifs:['Barèmes & simulateur'],dash:['Tableau de bord'],map:['Cartographie SIG'],reg:['Identification des officines'],supply:['Circuit d’approvisionnement'],rx:['Prescription électronique'],pharma:['Officine : stock & délivrance'],insp:['Inspection, PV & POS'],titles:['Titres, alertes & AMM'],reports:['Rapports'],sources:['Sources de données'],licences:['Licences mensuelles'],products:['Médicaments autorisés'],roles:['Rôles & droits']};
+const MODS={demarches:['Démarches en ligne'],distribution:['Commandes & distribution'],home:['Accueil'],messages:['Messagerie'],signalements:['Signalements'],tarifs:['Barèmes & simulateur'],dash:['Tableau de bord'],map:['Cartographie SIG'],reg:['Identification des officines'],supply:['Circuit d’approvisionnement'],rx:['Prescription électronique'],pharma:['Officine : stock & délivrance'],insp:['Inspection, PV & POS'],titles:['Titres, alertes & AMM'],reports:['Rapports'],sources:['Sources de données'],licences:['Licences mensuelles'],products:['Médicaments autorisés'],roles:['Rôles & droits']};
 
 /* ====================== Utilitaires ====================== */
 let _s=20260;const rnd=()=>{_s=(_s*1664525+1013904223)%4294967296;return _s/4294967296};
@@ -221,7 +223,7 @@ const DB={officines:[],entities:[],decl:[],rx:[],pv:[],stocks:{},amm:[],audit:[]
 let PERSONAS=[],PID='U01',DOCID='MD01',PERMS={},RBAC={},RES_LABELS={};
 let ROLE_LABELS={admin:'Administrateur',manager:'Manager',insp:'Inspecteur',verif:'Agent de vérification',dg:'Directeur Général',dga:'Directeur Général Adjoint',dp:'Directeur provincial',pharma:'Gestionnaire d’officine',med:'Médecin',consumer:'Consommateur'};
 const can=(r,a)=>(PERMS[r]||[]).includes(a);
-const USERID=()=>ROLE==='med'?DOCID:ROLE==='pharma'?(DB.pharmaOff||''):(['insp','manager','verif','dg','dga','dp'].includes(ROLE))?PID:'';
+const USERID=()=>ROLE==='med'?DOCID:ROLE==='pharma'?(DB.pharmaOff||''):ROLE==='grossiste'||ROLE==='industriel'?(DB.holder||''):(['insp','manager','verif','dg','dga','dp'].includes(ROLE))?PID:'';
 let SCOPE=null;
 const apiLabel=(m,u)=>({'POST /api/pv':'Nouveau procès-verbal','POST /api/rx':'Nouvelle prescription','POST /api/decl':'Déclaration d’approvisionnement','POST /api/officines':'Nouvelle officine','POST /api/officines/bulk':'Import d’officines','POST /api/stock':'Ajout de lot en stock'}[m+' '+u]||(m+' '+u.replace('/api/','')));
 async function api(m,u,b){
@@ -280,7 +282,7 @@ function buildNav(){
   `<h6>Plateforme</h6><div class="note" style="margin:6px 8px">Version de démonstration, non officielle.</div>`;
 }
 $('#role').onchange=async e=>{
-  const p=PERSONAS.find(x=>x.id===e.target.value);if(!p)return;PID=p.id;ROLE=p.role;if(ROLE==='med')DOCID=p.ref;if(ROLE==='pharma')DB.pharmaOff=p.ref;
+  const p=PERSONAS.find(x=>x.id===e.target.value);if(!p)return;PID=p.id;ROLE=p.role;DB.holder=p.ref;if(ROLE==='med')DOCID=p.ref;if(ROLE==='pharma')DB.pharmaOff=p.ref;
   try{await refresh()}catch(er){fail(er)}
   if(ROLE==='pharma')DB.pharmaOff=p.ref;
   if(!ROLES[ROLE].m.includes(CUR))CUR='home';NAV.stack=[CUR];NAV.i=0;NAV.silent=location.hash.slice(1)!==CUR;location.hash=CUR;go()};
@@ -304,7 +306,7 @@ function go(){
   if(window._map){window._map.remove();window._map=null}
   buildNav();$('#nav').classList.remove('open');
   const v=$('#view');v.innerHTML='';
-  ({dash:vDash,map:vMap,reg:vReg,supply:vSupply,rx:vRx,pharma:vPharma,insp:vInsp,titles:vTitles,reports:vReports,sources:vSources,licences:vLic,products:vProducts,roles:vRoles,home:vHome,messages:vMessages,signalements:vSignalements,tarifs:vTarifs,imports:vImports,pharmaco:vPharmaco,ouvertures:vOuvertures,ptps:window.vPtps,collecte:window.vCollecte,rappels:window.vRappels,connecteurs:window.vConnecteurs,securite:window.vSecurite,recettes:window.vRecettes,parametrage:window.vParametrage})[CUR](v);updCrumbs();
+  ({dash:vDash,map:vMap,reg:vReg,supply:vSupply,rx:vRx,pharma:vPharma,insp:vInsp,titles:vTitles,reports:vReports,sources:vSources,licences:vLic,products:vProducts,roles:vRoles,home:vHome,messages:vMessages,signalements:vSignalements,tarifs:vTarifs,imports:vImports,pharmaco:vPharmaco,ouvertures:vOuvertures,ptps:window.vPtps,collecte:window.vCollecte,rappels:window.vRappels,connecteurs:window.vConnecteurs,securite:window.vSecurite,recettes:window.vRecettes,demarches:window.vDemarches,distribution:window.vDistribution,parametrage:window.vParametrage})[CUR](v);updCrumbs();
   window.scrollTo(0,0);
 }
 const head=(t,s)=>`<h1>${t}</h1><div class="sub">${s}</div>`;
@@ -885,13 +887,20 @@ function homeRdc(v,O){
 /* ====================== Médicaments autorisés (référentiel) ====================== */
 function vProducts(v){
   const cC=can('products','C'),cU=can('products','U'),cD=can('products','D');let q='';
-  v.innerHTML=head('Médicaments autorisés','Référentiel des produits autorisés par le régulateur : seuls ces produits peuvent être prescrits, stockés et délivrés.')+
-  '<div class="card"><div class="row"><div><label>Recherche</label><input id="pq" placeholder="Dénomination, classe…"></div>'+(cC?'<div style="flex:0"><button id="pNew">+ Médicament</button></div>':'')+'</div><div id="pt"></div></div>';
+  v.innerHTML=head('Médicaments autorisés','Les autorisations viennent du répertoire des AMM de l’ACOREP. La liste des médicaments essentiels sert à la prescription et aux stocks.')+
+  '<div class="card"><h3>Répertoire des autorisations de mise sur le marché (AMM)</h3><div class="sub" id="ai">…</div><label>Recherche</label><input id="aq" placeholder="Marque, DCI, dosage ou numéro d’AMM"><div id="at"></div></div>'+
+  '<div class="card" style="margin-top:14px"><h3>Liste des médicaments essentiels (LNME)</h3><div class="row"><div><label>Recherche</label><input id="pq" placeholder="Dénomination, classe…"></div>'+(cC?'<div style="flex:0"><button id="pNew">+ Médicament</button></div>':'')+'</div><div id="pt"></div></div>';
   const draw=()=>{const L=PRODUCTS.filter(p=>!q||(p[0]+' '+p[1]+' '+p[3]).toLowerCase().includes(q));
-    $('#pt').innerHTML='<div class="sub" style="margin-top:8px">'+L.length+' produit(s) — '+PRODUCTS.filter(p=>p[4]).length+' autorisés — liste nationale des médicaments essentiels (numérotation LNME), 250 premières lignes affichées : affinez la recherche</div><div class="scroll"><table><tr><th>Code LNME</th><th>Dénomination</th><th>Forme</th><th>Classe / section</th><th>Niveau</th><th>Statut</th><th>Prescription</th><th></th></tr>'+L.slice(0,250).map(p=>'<tr><td>'+p[0]+'</td><td>'+esc(p[1])+'</td><td>'+esc(p[2])+'</td><td>'+esc(p[3])+'</td><td>'+esc(p[6]||'')+'</td><td>'+(p[4]?tag('Autorisé','ok'):tag('Non autorisé','bad'))+'</td><td>'+(p[5]?tag('Contrôlée','warn'):'')+'</td><td>'+(cU?'<button class="sm alt" data-pu="'+p[0]+'">Modifier</button> ':'')+(cD?'<button class="sm red" data-pdel="'+p[0]+'">Supprimer</button>':'')+'</td></tr>').join('')+'</table></div>';
+    $('#pt').innerHTML='<div class="sub" style="margin-top:8px">'+L.length+' produit(s) — '+PRODUCTS.filter(p=>p[4]).length+' prescriptibles — liste nationale des médicaments essentiels (numérotation LNME), 250 premières lignes affichées : affinez la recherche</div><div class="scroll"><table><tr><th>Code LNME</th><th>Dénomination</th><th>Forme</th><th>Classe / section</th><th>Niveau</th><th>Prescriptible</th><th>Prescription</th><th></th></tr>'+L.slice(0,250).map(p=>'<tr><td>'+p[0]+'</td><td>'+esc(p[1])+'</td><td>'+esc(p[2])+'</td><td>'+esc(p[3])+'</td><td>'+esc(p[6]||'')+'</td><td>'+(p[4]?tag('Oui','ok'):tag('Non','bad'))+'</td><td>'+(p[5]?tag('Contrôlée','warn'):'')+'</td><td>'+(cU?'<button class="sm alt" data-pu="'+p[0]+'">Modifier</button> ':'')+(cD?'<button class="sm red" data-pdel="'+p[0]+'">Supprimer</button>':'')+'</td></tr>').join('')+'</table></div>';
     document.querySelectorAll('[data-pu]').forEach(b=>b.onclick=()=>{const p=PROD[b.dataset.pu];formModal('Modifier '+p[1],[['name','Dénomination','text',p[1]],['form','Forme','text',p[2]],['class','Classe','text',p[3]],['authorized','Autorisé par le régulateur','check',p[4]],['controlled','Prescription contrôlée','check',p[5]]],x=>api('PATCH','/api/products/'+p[0],x))});
     document.querySelectorAll('[data-pdel]').forEach(b=>b.onclick=()=>delRec('products',b.dataset.pdel,'ce médicament'))};
   $('#pq').oninput=e=>{q=e.target.value.toLowerCase();draw()};draw();
+  const jj=d=>d?d.split('-').reverse().join('/'):'—',ETAT={valide:['En cours','ok'],expiree:['Expirée','warn'],suspendue:['Suspendue','bad'],retiree:['Retirée','bad'],inconnue:['Sans date','warn']};
+  api('GET','/api/public/repertoire/info').then(i=>{const e=$('#ai');if(e)e.textContent=i.lignes?i.valides+' AMM en cours et '+i.expirees+' expirées — publication ACOREP du '+jj(i.publie):'Répertoire non chargé.'}).catch(()=>{});
+  let at;$('#aq').oninput=e=>{const s=e.target.value.trim();clearTimeout(at);at=setTimeout(async()=>{const z=$('#at');if(!z)return;if(s.length<2){z.innerHTML='';return}
+    try{const r=await api('GET','/api/public/repertoire?q='+encodeURIComponent(s));if($('#aq').value.trim()!==s)return;
+      z.innerHTML='<div class="sub" style="margin-top:8px">'+r.total+' inscription(s)'+(r.total>r.rows.length?', '+r.rows.length+' premières affichées':'')+'</div><div class="scroll"><table><tr><th>Spécialité</th><th>DCI</th><th>Dosage</th><th>Forme</th><th>Titulaire</th><th>N° AMM</th><th>Fin de validité</th><th>État</th></tr>'+r.rows.map(a=>'<tr><td>'+esc(a.specialite)+'</td><td>'+esc(a.dci)+'</td><td>'+esc(a.dosage)+'</td><td>'+esc(a.forme)+' '+esc(a.conditionnement)+'</td><td>'+esc(a.titulaire.slice(0,60))+'</td><td>'+esc(a.num)+'</td><td>'+jj(a.validite)+'</td><td>'+tag(...(ETAT[a.etat]||[a.etat,'warn']))+'</td></tr>').join('')+'</table></div>'}
+    catch(err){z.innerHTML='<div class="err">'+esc(err.message)+'</div>'}},300)};
   const n=$('#pNew');if(n)n.onclick=()=>formModal('Nouveau médicament',[['name','Dénomination et dosage','text',''],['form','Forme','text',''],['class','Classe','text',''],['aliases','Termes de recherche (séparés par des espaces)','text',''],['authorized','Autorisé par le régulateur','check',true],['controlled','Prescription contrôlée','check',false]],x=>api('POST','/api/products',x));
 }
 /* ====================== Rôles & droits ====================== */
@@ -910,7 +919,7 @@ function vRoles(v){
 /* Connexion : sur un serveur verrouillé (ALLOW_DEMO_HEADERS=0), le profil vient d'un jeton (POST /api/auth/login) et non du sélecteur de démonstration */
 const SES={get tok(){try{return localStorage.getItem('ep_token')}catch{return null}},get user(){try{return JSON.parse(localStorage.getItem('ep_user')||'null')}catch{return null}},
   set(t,u){try{localStorage.setItem('ep_token',t);localStorage.setItem('ep_user',JSON.stringify(u))}catch{}},clear(){try{localStorage.removeItem('ep_token');localStorage.removeItem('ep_user')}catch{}}};
-function applySession(){const u=SES.tok&&SES.user;if(!u)return;PID=u.id;ROLE=u.role;if(ROLE==='med')DOCID=u.ref;if(ROLE==='pharma')DB.pharmaOff=u.ref}
+function applySession(){const u=SES.tok&&SES.user;if(!u)return;PID=u.id;ROLE=u.role;if(ROLE==='med')DOCID=u.ref;if(ROLE==='pharma')DB.pharmaOff=u.ref;DB.holder=u.ref}
 function showLogin(msg){
   $('#view').innerHTML='<div class="card" style="max-width:380px;margin:40px auto"><h3>Connexion à E-Pharma</h3><div class="sub">Ce serveur exige une authentification.</div>'+(msg?'<div class="err" style="margin:8px 0">'+esc(msg)+'</div>':'')+
    '<label>Identifiant ou e-mail</label><input id="lg_u" autocomplete="username" autofocus><label>Mot de passe</label><input id="lg_p" type="password" autocomplete="current-password"><label>Code de vérification (si la double authentification est activée)</label><input id="lg_o" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><p><button id="lg_go">Se connecter</button></p></div>';
@@ -925,7 +934,7 @@ buildRole();
 const h0=location.hash.slice(1);if(MODS[h0])CUR=h0;
 (async()=>{
   authBtn();$('#view').innerHTML='<div class="sub">Connexion au serveur…</div>';
-  try{PROV_GEO=await (await fetch('/prov.json')).json();try{PERSONAS=await EP.api('GET','/api/users/demo',null,{})}catch{};applySession();buildRole();authBtn();await refresh();NAV.stack=[CUR];NAV.i=0;go()}
+  try{PROV_GEO=await (await fetch('/prov.json')).json();try{PERSONAS=await EP.api('GET','/api/users/demo',null,{})}catch{};applySession();{const p=!SES.tok&&PERSONAS.find(x=>x.id===new URLSearchParams(location.search).get('profil'));if(p){PID=p.id;ROLE=p.role;DB.holder=p.ref;if(ROLE==='pharma')DB.pharmaOff=p.ref;if(ROLE==='med')DOCID=p.ref}}buildRole();authBtn();await refresh();NAV.stack=[CUR];NAV.i=0;go()}
   catch(e){if(e.http===401){const had=!!SES.tok;SES.clear();authBtn();return showLogin(had?'Session expirée : reconnectez-vous.':'')}$('#view').innerHTML='<div class="err">Serveur E-Pharma injoignable ('+esc(e.message)+'). Il démarre peut-être : nouvelle tentative automatique dans <b id="rtry">15</b> s. <button class="alt" onclick="location.reload()">Réessayer maintenant</button><br><small>Hébergement local : <code>node server.js</code> (ou la tâche « E-Pharma - en ligne en permanence »).</small></div>';
     let n=15;const iv=setInterval(()=>{n--;const b=document.getElementById('rtry');if(b)b.textContent=n;if(n<=0){clearInterval(iv);location.reload()}},1000)}
 })();
@@ -943,6 +952,8 @@ setInterval(()=>{if(EP.isOnline())loadBell()},60000);
 (()=>{const h=document.querySelector("header"),set=()=>document.documentElement.style.setProperty("--hh",h.getBoundingClientRect().bottom+"px");if(window.ResizeObserver)new ResizeObserver(set).observe(h);addEventListener("scroll",set,{passive:true});addEventListener("load",set);h.parentNode.addEventListener("click",set,true);set()})();</script>
 <script src="/parametrage-ui.js"></script>
 <script src="/recettes-ui.js"></script>
+<script src="/demarches-ui.js"></script>
+<script src="/distribution-ui.js"></script>
 <script src="/rdc-map.js"></script>
 <script src="/dash-click.js"></script>
 </body>

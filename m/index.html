@@ -104,7 +104,7 @@ async function checkData(q){
   catch(e){if(!LOCAL.catalog.length)throw e;
     const t=norm(q),m=LOCAL.catalog.filter(p=>{const n=norm(p.name)+' '+norm(p.aliases);return n.includes(t)||t.split(' ').every(w=>w.length>2&&n.includes(w))}).map(({aliases,...p})=>p);
     const au=m.filter(p=>p.authorized),no=m.filter(p=>!p.authorized);
-    return{query:q,status:no.length&&!au.length?'non_autorise':au.length?(no.length?'partiel':'autorise'):'inconnu',matches:m.slice(0,10)}}}
+    return{query:q,status:no.length&&!au.length?'non_autorise':'inconnu',detail:no.length&&!au.length?'non_enregistre':'hors_ligne',matches:m.slice(0,10)}}}
 const docLink=(t,id)=>'/print.html?t='+t+'&id='+encodeURIComponent(id)+'&r='+ROLE+'&u='+encodeURIComponent(USER);
 const TABS=[['home','🏠','Accueil'],['near','📍','Près de moi'],['med','💊','Médicament'],['check','✔️','Vérifier'],['report','🚨','Signaler'],['pro','🩺','Pro']];
 let TABH=['home'];
@@ -117,7 +117,7 @@ $('#mBack').onclick=back;$('#mHome').onclick=()=>{TABH=['home'];go('home')};
 function render(){tabs();if(MAP){MAP.remove();MAP=null}RT.layer=RT.pin=RT.dest=null;stopCam();if(window.EPScan)EPScan.stop();({home:vHome,near:vNear,med:vMed,check:vCheck,report:vReport,pro:vPro})[TAB]($('#v'));window.scrollTo(0,0)}
 function vHome(v){
   const T=[['near','📍','Pharmacies près de moi','Trouvez les pharmacies agréées autour de vous'],['med','💊','Trouver un médicament','Disponibilité en stock dans les pharmacies proches'],['check','✔️','Vérifier une boîte ou un médicament','Scannez le code, ou cherchez par nom'],['report','🚨','Signaler une officine ou une vente illégale','Officine suspecte, plainte, vente à l’étalage'],['pro','🩺','Espace professionnel','Pharmaciens et inspecteurs : délivrance, PV, paiement']];
-  v.innerHTML='<div id="map" class="hmap"></div><div class="row" style="margin-bottom:10px"><button class="alt" id="hmAll">🇨🇩 Vue RDC</button><button class="blue" id="hmHere">📍 Ma zone</button></div><div id="rt"></div><div id="hn"><div class="card">Localisation en cours…</div></div>'+locBox()+'<h2>Bienvenue sur E-Pharma</h2><div class="note">Application utilisable sans connexion : vos données sont enregistrées sur l’appareil et synchronisées automatiquement au retour du réseau. Touchez la carte pour choisir un lieu, ou une pharmacie pour obtenir son itinéraire.</div>'+offBanner()+T.map(x=>'<button class="tile" data-go="'+x[0]+'"><span>'+x[1]+'</span><div><b>'+x[2]+'</b><small>'+x[3]+'</small></div></button>').join('');
+  v.innerHTML='<div id="map" class="hmap"></div><div class="row" style="margin-bottom:10px"><button class="alt" id="hmAll">🇨🇩 Vue RDC</button><button class="blue" id="hmHere">📍 Ma zone</button></div><div id="rt"></div><div id="hn"><div class="card">Localisation en cours…</div></div>'+locBox()+'<a class="card" href="/demarches.html" style="display:block;text-decoration:none;color:inherit"><b>📨 Démarches en ligne</b><br><small>AMM, ouverture d’établissement, importation : déposer, payer, suivre</small></a><h2>Bienvenue sur E-Pharma</h2><div class="note">Application utilisable sans connexion : vos données sont enregistrées sur l’appareil et synchronisées automatiquement au retour du réseau. Touchez la carte pour choisir un lieu, ou une pharmacie pour obtenir son itinéraire.</div>'+offBanner()+T.map(x=>'<button class="tile" data-go="'+x[0]+'"><span>'+x[1]+'</span><div><b>'+x[2]+'</b><small>'+x[3]+'</small></div></button>').join('');
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   bindLoc(()=>vHome(v));homeMap()}
 let HRAD=5000,HNEAR=[],RDC=null,RDCD=null;
@@ -247,14 +247,28 @@ async function stockSearch(pid){
   }catch(e){$('#mres').innerHTML='<div class="err">'+esc(e.message)+'</div>'}}
 
 /* ---------- Vérifier un médicament ---------- */
+const ETAT_AMM={valide:'En cours',expiree:'Expirée',suspendue:'Suspendue',retiree:'Retirée',inconnue:'Sans date'};
+const frDate=d=>d?d.split('-').reverse().join('/'):'—';
+const CHECK_TXT={amm_partiel:['✔ Enregistré (certaines présentations seulement)','Une présentation proche est signalée comme non enregistrée : comparez la marque, le dosage et le numéro.'],
+  amm_valide:['✔ Enregistré (AMM en cours)','Comparez la marque, le dosage et le numéro avec ceux de la boîte.'],
+  amm_expiree:['? AMM expirée au répertoire','La date de validité est dépassée. Un renouvellement récent peut ne pas y figurer : demandez à un pharmacien.'],
+  amm_suspendue:['✖ AMM suspendue','Ne l’utilisez pas et signalez-le au régulateur.'],amm_retiree:['✖ AMM retirée','Ne l’utilisez pas et signalez-le au régulateur.'],
+  non_enregistre:['✖ NON autorisé','Ne l’utilisez pas et signalez-le au régulateur.'],
+  essentiel_sans_amm:['? Aucune AMM trouvée','Ce médicament est sur la liste des médicaments essentiels, mais aucune autorisation de mise sur le marché n’a été trouvée sous ce nom.'],
+  absent:['? Introuvable au répertoire','Impossible de confirmer. Ne l’utilisez pas sans avis d’un pharmacien.'],
+  hors_ligne:['? Vérification impossible hors connexion','Le répertoire des AMM n’est pas consultable sans réseau.'],
+  sans_repertoire:['? Répertoire non chargé','Impossible de confirmer. Demandez à un pharmacien.']};
 function vCheck(v){
-  v.innerHTML=`<h2>Ce médicament est-il autorisé ?</h2><div class="card"><label>Nom ou dénomination (DCI, dosage)</label><input id="cq" placeholder="ex. tramadol 225, paracétamol sirop…"><div style="margin-top:8px"><button class="block" id="cgo">Vérifier</button></div></div><div id="cres"></div>`;
+  v.innerHTML=`<h2>Ce médicament est-il autorisé ?</h2><div class="card"><label>Marque, DCI, dosage ou numéro d’AMM</label><input id="cq" placeholder="ex. tramadol 225, paracétamol sirop…"><div style="margin-top:8px"><button class="block" id="cgo">Vérifier</button></div></div><div id="cres"></div>`;
   const go=async()=>{const q=$('#cq').value.trim();if(q.length<2)return;
     try{const r=await checkData(q);
       const cls={autorise:'v-ok',partiel:'v-ok',non_autorise:'v-no',inconnu:'v-unk'}[r.status];
-      const ttl={autorise:'✔ Autorisé',partiel:'✔ Autorisé (certaines présentations seulement)',non_autorise:'✖ NON autorisé',inconnu:'? Introuvable dans la base'}[r.status];
-      const sub={autorise:'Ce produit figure parmi les médicaments autorisés par le régulateur.',partiel:'Vérifiez précisément la forme et le dosage.',non_autorise:'Ne l’utilisez pas et signalez-le au régulateur.',inconnu:'Impossible de confirmer. Ne l’utilisez pas sans avis d’un pharmacien.'}[r.status];
-      $('#cres').innerHTML=`<div class="verdict ${cls}"><h3>${ttl}</h3><div>${sub}</div></div>`+(r.matches.length?`<div class="card">${r.matches.map(p=>`<div class="item"><div class="m"><b>${esc(p.name)}</b><br><small>${esc(p.form)} · ${esc(p.class)}${p.controlled?' · prescription obligatoire':''}</small></div><div class="d"><span class="tag ${p.authorized?'ok':'bad'}">${p.authorized?'Autorisé':'Non autorisé'}</span></div></div>`).join('')}</div>`:'')+`<div class="note">Cette vérification porte sur la liste des produits autorisés. Elle ne garantit pas l’authenticité d’un lot précis (contrefaçon). Liste de démonstration.</div>`;
+      const [ttl,sub]=CHECK_TXT[r.detail]||CHECK_TXT.absent;
+      const amm=r.amm||[],rep=r.repertoire||{};
+      $('#cres').innerHTML=`<div class="verdict ${cls}"><h3>${ttl}</h3><div>${sub}</div></div>`
+        +(amm.length?`<div class="card"><b>Répertoire des AMM</b> <small>${r.amm_total} inscription(s), ${r.amm_valides} en cours</small>${amm.map(a=>`<div class="item"><div class="m"><b>${esc(a.specialite)}</b> ${esc(a.dosage)}<br><small>${esc(a.dci)}<br>${esc(a.forme)} ${esc(a.conditionnement)} · ${esc(a.titulaire.slice(0,60))}<br>AMM ${esc(a.num)} · jusqu’au ${frDate(a.validite)}</small></div><div class="d"><span class="tag ${a.etat==='valide'?'ok':a.etat==='expiree'?'warn':'bad'}">${ETAT_AMM[a.etat]||a.etat}</span></div></div>`).join('')}</div>`:'')
+        +(r.matches.length?`<div class="card"><b>Liste des médicaments essentiels</b>${r.matches.map(p=>`<div class="item"><div class="m"><b>${esc(p.name)}</b><br><small>${esc(p.form)} · ${esc(p.class)}${p.controlled?' · prescription obligatoire':''}</small></div><div class="d"><span class="tag ${p.authorized?'':'bad'}">${p.authorized?'Essentiel':'Non enregistré'}</span></div></div>`).join('')}</div>`:'')
+        +`<div class="note">${rep.publie?'Source : répertoire des AMM publié par l’ACOREP le '+frDate(rep.publie)+'. ':''}Cette vérification ne garantit pas l’authenticité d’un lot précis (contrefaçon).</div>`;
     }catch(e){$('#cres').innerHTML='<div class="err">'+esc(e.message)+'</div>'}};
   $('#cgo').onclick=go;$('#cq').onkeydown=e=>{if(e.key==='Enter')go()}}
 
@@ -328,18 +342,20 @@ let CAM=null;
 function stopCam(){if(CAM){CAM.getTracks().forEach(t=>t.stop());CAM=null}}
 async function vPro(v){
   v.innerHTML='<h2>Espace professionnel</h2>'+offBanner()+'<div id="inbox"></div><div class="card"><label>Profil (démonstration — en production : connexion sécurisée)</label><select id="who"></select><div id="pnav"></div><div id="pro"></div></div>';
-  let PERS=[];try{PERS=(await EP.api('GET','/api/users/demo',null,{})).filter(p=>['pharma','insp','verif','dp'].includes(p.role))}catch{}
+  let PERS=[];try{PERS=(await EP.api('GET','/api/users/demo',null,{})).filter(p=>['pharma','insp','verif','dp','grossiste','industriel'].includes(p.role))}catch{}
   if(!PERS.length){$('#pro').innerHTML='<div class="err">Profils indisponibles : connectez-vous au moins une fois pour les enregistrer sur cet appareil.</div>';return}
   const P=PERS.find(p=>p.id===safe('ep_who'))||PERS[0];
   $('#who').innerHTML=PERS.map(p=>'<option value="'+p.id+'">'+esc(p.nom)+' — '+esc(p.titre)+(p.province?' ('+esc(p.province)+')':'')+'</option>').join('');$('#who').value=P.id;
   $('#who').onchange=e=>{safe('ep_who',e.target.value);vPro(v)};
-  ROLE=P.role;USER=P.role==='pharma'?P.ref:P.id;UID=P.id;if(ROLE!=='pharma')inbox();
+  ROLE=P.role;USER=['pharma','grossiste','industriel'].includes(P.role)?P.ref:P.id;UID=P.id;if(ROLE!=='pharma')inbox();
+  const chaine=['pharma','grossiste','industriel'].includes(P.role)?'<a class="card" href="/?profil='+encodeURIComponent(P.id)+'#distribution" style="display:block;text-decoration:none;color:inherit"><b>📦 Commandes et distribution</b><br><small>'+(P.role==='pharma'?'Commander au grossiste, vendre, suivre les boîtes':'Commandes reçues, stock, démarches en ligne')+'</small></a>':'';
+  if(ROLE==='grossiste'||ROLE==='industriel'){$('#pro').innerHTML=chaine;return}
   let offs=[];try{offs=await api('GET','/api/pro/officines')}catch(e){$('#pro').innerHTML='<div class="err">'+esc(e.message)+'</div>';return}
   if(await proNav(v,P,offs))return;
   const sc=P.role==='insp'&&P.province?'<div class="note">Périmètre : <b>'+esc(P.province)+'</b> (vous ne voyez que les officines de votre province)</div>':'';
   if(ROLE==='pharma'){
     const mine=offs.find(o=>o.id===USER);try{BOOT=await api('GET','/api/bootstrap')}catch{}
-    $('#pro').innerHTML='<label>Votre officine</label><div class="card" style="margin:0"><b>'+esc(mine?mine.nom:USER)+'</b><br><small>'+esc(mine?mine.prov+' · '+mine.entite:'')+'</small></div><label>Ordonnance (QR) ou n°</label><input id="rx" placeholder="EPHARMA|RX|RX-2026-000001|…"><div class="row" style="margin-top:8px"><button id="rxgo">Lire</button><button class="alt" id="scan">📷 Scanner</button></div><video id="vid" playsinline style="display:none;margin-top:8px"></video><div id="rxout"></div>';
+    $('#pro').innerHTML=chaine+'<label>Votre officine</label><div class="card" style="margin:0"><b>'+esc(mine?mine.nom:USER)+'</b><br><small>'+esc(mine?mine.prov+' · '+mine.entite:'')+'</small></div><label>Ordonnance (QR) ou n°</label><input id="rx" placeholder="EPHARMA|RX|RX-2026-000001|…"><div class="row" style="margin-top:8px"><button id="rxgo">Lire</button><button class="alt" id="scan">📷 Scanner</button></div><video id="vid" playsinline style="display:none;margin-top:8px"></video><div id="rxout"></div>';
     const read=async txt=>{try{const r=await api('POST','/api/rx/verify',{payload:txt});showRx(r)}catch(e){$('#rxout').innerHTML='<div class="err">⚠ '+esc(e.message)+'</div>'}};
     $('#rxgo').onclick=()=>read($('#rx').value);
     $('#scan').onclick=async()=>{

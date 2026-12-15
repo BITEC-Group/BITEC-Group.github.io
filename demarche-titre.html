@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Titre délivré — E-Pharma</title>
+<link rel="stylesheet" href="/eservices.css">
+<style>.titre{text-align:center;border:3px double var(--green);position:relative;overflow:hidden}.titre h2{text-transform:uppercase}.num{font:700 20px ui-monospace,Consolas,monospace}
+.filigrane{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(-24deg);font-size:44px;font-weight:800;color:rgba(206,16,33,.12);pointer-events:none}
+dl{text-align:left;display:grid;grid-template-columns:130px 1fr;gap:4px 10px}dt{color:var(--mute)}@media print{button,header,.demo{display:none}}</style>
+</head>
+<body>
+<div class="flag"></div>
+<div class="demo">Prototype de démonstration BITEC — ce document n’a aucune valeur officielle</div>
+<main id="m"><div class="card">Vérification…</div></main>
+<script src="/config.js"></script>
+<script>
+(async()=>{const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),jj=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'—',p=new URLSearchParams(location.search),m=document.getElementById('m');
+  try{const r=await fetch((window.API_BASE||'')+'/api/public/demarche-titre?ref='+encodeURIComponent(p.get('ref')||'')+'&k='+encodeURIComponent(p.get('k')||'')),t=await r.json();if(!r.ok)throw new Error(t.error);
+    m.innerHTML='<div class="card titre"><div class="filigrane">DÉMONSTRATION</div><div class="sub">République démocratique du Congo</div><h2>'+esc(t.titre)+'</h2><p class="num">'+esc(t.numero)+'</p><dl><dt>Titulaire</dt><dd>'+esc(t.demandeur)+' ('+esc(t.prov)+')</dd><dt>Objet</dt><dd>'+esc(t.objet)+'</dd><dt>Délivré le</dt><dd>'+jj(t.debut)+'</dd><dt>Valable jusqu’au</dt><dd>'+(t.fin?jj(t.fin):'sans échéance prévue')+'</dd><dt>Texte</dt><dd>'+esc(t.base)+'</dd><dt>Dossier</dt><dd>'+esc(t.ref)+'</dd></dl><div class="ok">Titre authentique au registre E-Pharma, vérifié le '+new Date(t.verifie).toLocaleString('fr-FR')+'</div></div><button onclick="print()">Imprimer</button>'}
+  catch(e){m.innerHTML='<div class="card err">'+esc(e.message||'Titre introuvable')+'</div>'}})();
+</script>
+</body>
+</html>
