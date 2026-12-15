@@ -78,7 +78,8 @@ label{display:block;font-size:12px;color:var(--mute);margin:8px 0 3px}
 .pipe .it{background:#fff;border:1px solid var(--line);border-left:4px solid var(--rdc-blue);border-radius:8px;padding:6px 8px;margin-bottom:6px;font-size:12px}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 @media(max-width:860px){
-  nav{position:fixed;left:-250px;top:64px;bottom:0;z-index:1100;transition:left .2s;overflow:auto}
+  header{flex-wrap:wrap;gap:8px}header select{max-width:100%;min-width:0}header .brand small{display:none}header .navb{padding:4px 8px}
+  nav{position:fixed;left:-250px;top:var(--hh,64px);bottom:0;z-index:1100;transition:left .2s;overflow:auto}
   nav.open{left:0;box-shadow:0 0 30px rgba(0,0,0,.3)}
   #menuBtn{display:block}
   .maplay{grid-template-columns:1fr}
@@ -938,6 +939,8 @@ setInterval(()=>{if(EP.isOnline())loadBell()},60000);
 <script src="/gs1.js"></script>
 <script src="/scan.js"></script>
 <script src="/appui-ui.js"></script>
+<script>/* le menu mobile s’ouvre sous l’en-tête, quelle que soit sa hauteur */
+(()=>{const h=document.querySelector("header"),set=()=>document.documentElement.style.setProperty("--hh",h.getBoundingClientRect().bottom+"px");if(window.ResizeObserver)new ResizeObserver(set).observe(h);addEventListener("scroll",set,{passive:true});addEventListener("load",set);h.parentNode.addEventListener("click",set,true);set()})();</script>
 <script src="/parametrage-ui.js"></script>
 <script src="/recettes-ui.js"></script>
 <script src="/rdc-map.js"></script>
