@@ -100,7 +100,7 @@ async function fillPanel(){
   panel.querySelector('#ep-sync').onclick=()=>sync();
   panel.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>retry(+b.dataset.r));panel.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>discard(+b.dataset.d))}
 function showPanel(){if(panel){panel.remove();panel=null;return}
-  panel=document.createElement('div');panel.dataset.open='1';
+  panel=document.createElement('div');panel.id='ep-panel';panel.dataset.open='1';
   Object.assign(panel.style,{position:'fixed',left:'10px',bottom:'52px',zIndex:'4001',width:'min(380px,calc(100vw - 20px))',maxHeight:'60vh',overflow:'auto',background:'#fff',border:'1px solid #DCE4DF',borderRadius:'12px',padding:'12px',boxShadow:'0 6px 24px #0004',font:'14px system-ui,sans-serif'});
   document.body.appendChild(panel);fillPanel()}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

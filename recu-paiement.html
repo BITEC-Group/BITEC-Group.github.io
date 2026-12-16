@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reçu de paiement — E-Pharma</title><link rel="stylesheet" href="/eservices.css">
+<style>table{border-collapse:collapse;width:100%}td{border-bottom:1px solid var(--line);padding:7px 6px}@media print{button{display:none}}</style></head>
+<body><main id="m"><div class="card">Chargement…</div></main><script src="/config.js"></script><script>
+(async function(){const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),m=document.querySelector('#m');
+try{const r=await fetch((window.API_BASE||'')+'/api/public/demarche-recu'+location.search),x=await r.json();if(!r.ok)throw new Error(x.error);
+const L=[['Reçu',x.ref],['Date',new Date(x.date).toLocaleString('fr-FR')],['Dossier',x.dossier],['Démarche',x.demarche],['Demandeur',x.demandeur],['Note de perception',x.note],['Montant',x.montant+' '+x.devise],['Moyen',x.moyen],...(x.recu_payrus?[['Reçu PayRus',x.recu_payrus]]:[]),['Rapprochement',x.solde?'Note soldée':'En attente de certification par le receveur']];
+m.innerHTML='<div class="card"><h2>Reçu de paiement en ligne</h2><div class="err"><b>'+(x.mode==='payrus'?'BAC À SABLE PAYRUS':'SIMULATION')+' — aucun argent n’a été débité.</b></div><table>'+L.map(l=>'<tr><td><b>'+l[0]+'</b></td><td>'+esc(l[1])+'</td></tr>').join('')+'</table><p class="sub">Ce reçu n’est pas une quittance : la recette n’est acquise qu’après rapprochement sur le relevé du compte du Trésor. Prototype de démonstration BITEC, non officiel.</p><button onclick="print()">Imprimer</button></div>'}
+catch(e){m.innerHTML='<div class="card err">'+esc(e.message)+'</div>'}})();
+</script></body></html>

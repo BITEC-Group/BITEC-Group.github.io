@@ -12,6 +12,15 @@
 .ligne{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin-top:8px}
 .piece{border-top:1px solid var(--line);padding:9px 0}.piece input{margin-top:5px}
 .msg{border-radius:10px;padding:8px 10px;margin-top:6px;background:#EEF3F0}.msg.demandeur{background:#E7F1FF}
+a.btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;text-decoration:none;margin:4px 0}a.btn:hover{filter:brightness(.93)}a.btn{padding:7px 12px;border-radius:10px;border:1px solid var(--green);background:var(--green);color:#fff;font-weight:600}a.btn.alt{background:#fff;color:var(--green)}
+.parcours{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+.parcours li{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px}.parcours b{display:block;color:var(--green);margin-bottom:2px}
+.parcours i{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;font:700 13px/1 system-ui,sans-serif;margin-bottom:6px}
+.faire{border:2px solid var(--green);border-radius:12px;padding:10px 12px;margin:8px 0}.faire b{display:block;font-size:16px}.faire button{margin-top:8px}
+.etapes span.fait{color:var(--green);border-color:var(--green)}
+.choix .infos{display:block;margin-top:6px;font-weight:700;color:var(--green);font-size:13px}
+.parcours li button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;width:100%;height:100%;text-align:left;background:#fff;color:var(--ink);border:0;padding:0;margin:0;font-weight:400}.parcours li:hover{border-color:var(--green)}
+.puces{display:flex;flex-wrap:wrap;gap:6px}.puces button{margin:0;padding:5px 12px;font-size:13px}.puces button[aria-pressed=true]{background:var(--green);color:#fff}
 button.mini{padding:4px 10px;margin:0 0 0 6px;font-size:13px}
 .code{font:700 18px/1.3 ui-monospace,Consolas,monospace;letter-spacing:1px}
 .tb{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
@@ -19,7 +28,7 @@ button.mini{padding:4px 10px;margin:0 0 0 6px;font-size:13px}
 </head>
 <body>
 <div class="flag"></div>
-<header><div><h1>Démarches en ligne</h1><small>Mise sur le marché · ouverture d’établissement · importation et exportation</small></div><span class="sp"></span><a href="/">Accueil</a></header>
+<header><div><h1>Démarches en ligne</h1><small>Déposer, suivre, payer et recevoir son titre · ACOREP</small></div><span class="sp"></span><a class="btn alt" href="/">← Accueil</a></header>
 <div class="demo">Prototype de démonstration BITEC — non officiel. Aucune demande n’est transmise à l’ACOREP.</div>
 <main id="m"><div class="card">Chargement…</div></main>
 <script src="/config.js"></script>
@@ -35,15 +44,44 @@ let CAT,DOS=null,ACCES=null;
 const garder=a=>{ACCES=a;try{a?sessionStorage.setItem('demarche',JSON.stringify(a)):sessionStorage.removeItem('demarche')}catch{}};
 const dire=(t,k='err')=>{const e=$('#dire');if(e){e.innerHTML='<div class="'+k+'">'+esc(t)+'</div>';e.scrollIntoView({block:'nearest'})}};
 const proc=c=>CAT.procedures.find(p=>p.code===c);
+const PARCOURS=[['Choisir','Sélectionnez votre démarche et préparez les pièces.'],['Déposer','Remplissez le formulaire et joignez les documents.'],['Suivre','Voyez l’avancement et répondez à l’ACOREP.'],['Payer','Réglez à la banque, ou en ligne quand ce service est ouvert.'],['Recevoir','Téléchargez votre titre une fois accordé.']];
 
 function accueil(){
   DOS=null;const groupes=[...new Set(CAT.procedures.map(p=>p.groupe))];
-  $('#m').innerHTML='<div class="card"><h2>Suivre ou reprendre un dossier</h2><div class="row"><div><label for="sr">Référence</label><input id="sr" placeholder="DEM-2026-000001"></div><div><label for="sc">Code de suivi</label><input id="sc" maxlength="12"></div></div><button id="suivre" class="alt">Ouvrir mon dossier</button><div id="dire"></div></div>'+
-    groupes.map(g=>'<div class="card"><h2>'+esc(g)+'</h2>'+CAT.procedures.filter(p=>p.groupe===g).map(p=>'<button class="choix" data-p="'+p.code+'"><b>'+esc(p.titre)+'</b><small>'+esc(p.resume)+' — '+esc(p.base)+'</small></button>').join('')+'</div>').join('')+
+  $('#m').innerHTML='<div class="card"><h2>Toute votre démarche en ligne, de la demande au titre</h2><div class="sub">Sans compte à créer : vous recevez une référence et un code de suivi pour revenir à tout moment.</div><ol class="parcours">'+PARCOURS.map((x,i)=>'<li><button type="button" data-pas="'+i+'"><i>'+(i+1)+'</i><b>'+x[0]+' →</b>'+x[1]+'</button></li>').join('')+'</ol></div>'+
+    '<div class="card" id="s-miens"></div>'+
+    '<div class="card" id="s-reprendre"><h2>Vous avez déjà un dossier ?</h2><div class="sub">Reprenez-le pour le compléter, le suivre, payer ou télécharger votre titre.</div><div class="row"><div><label for="sr">Référence</label><input id="sr" placeholder="DEM-2026-000001"></div><div><label for="sc">Code de suivi</label><input id="sc" maxlength="12"></div></div><button id="suivre" class="alt">Reprendre mon dossier</button><div id="dire"></div></div>'+
+    '<h2 id="s-catalogue">Commencer une nouvelle démarche</h2>'+groupes.map(g=>'<div class="card"><h2>'+esc(g)+'</h2>'+CAT.procedures.filter(p=>p.groupe===g).map(p=>'<button class="choix" data-p="'+p.code+'"><b>'+esc(p.titre)+'</b><small>'+esc(p.resume)+' — '+esc(p.base)+'</small><span class="infos">'+p.pieces.filter(x=>x.req).length+' pièces obligatoires'+(p.delai_jours?' · examen sous '+p.delai_jours+' jours au plus':'')+' · Commencer →</span></button>').join('')+'</div>').join('')+
     '<div class="card sub">'+esc(CAT.source)+'</div>';
   $$('[data-p]').forEach(b=>b.onclick=()=>nouveau(b.dataset.p));
+  $$('[data-pas]').forEach(b=>b.onclick=()=>pas(+b.dataset.pas));miens();
   $('#suivre').onclick=()=>ouvrir({ref:$('#sr').value.trim().toUpperCase(),code:$('#sc').value.trim().toUpperCase()});
 }
+
+/* Dossiers du compte connecté (établissements). Sans compte : référence et code de suivi. */
+let MIENS=null;
+const FILTRES={tous:['Tous',()=>true],faire:['À compléter',d=>['brouillon','complement'].includes(d.statut)],payer:['À payer',d=>d.du],titre:['Titres reçus',d=>d.statut==='accorde']};
+const jeton=()=>{try{return localStorage.getItem('ep_token')}catch{return null}};
+async function miens(){
+  MIENS=null;const z=$('#s-miens');
+  if(jeton()){try{const r=await fetch(API+'/api/mes-demarches',{headers:{authorization:'Bearer '+jeton()}});if(r.ok)MIENS=(await r.json()).dossiers}catch{}}
+  if(!$('#s-miens'))return;
+  if(!MIENS){z.innerHTML='<h2>Mes dossiers</h2><div class="sub">Avec un compte d’établissement, vos dossiers s’affichent ici avec leur statut et la prochaine action. <a class="btn alt" href="/">Se connecter</a></div>';return}
+  liste('tous')}
+function liste(f){
+  const L=MIENS.filter(FILTRES[f][1]);
+  $('#s-miens').innerHTML='<h2>Mes dossiers</h2><div class="puces">'+Object.entries(FILTRES).map(([k,[l,t]])=>'<button type="button" class="alt" data-f="'+k+'" aria-pressed="'+(k===f)+'">'+l+' ('+MIENS.filter(t).length+')</button>').join('')+'</div>'+
+    (L.map(d=>'<button type="button" class="choix" data-ref="'+esc(d.ref)+'"><b>'+esc(d.titre)+'</b><small>'+esc(d.ref)+' · '+esc(d.statut_lbl)+' · ouvert le '+jj(d.date)+'</small><span class="infos">Prochaine action : '+esc(d.action)+' →</span></button>').join('')||'<div class="sub">Aucun dossier dans cette rubrique.</div>');
+  $$('#s-miens [data-f]').forEach(b=>b.onclick=()=>liste(b.dataset.f));
+  $$('#s-miens [data-ref]').forEach(b=>b.onclick=()=>{const d=MIENS.find(x=>x.ref===b.dataset.ref);ouvrir({ref:d.ref,code:d.code},'',d.cible)})}
+const aller=id=>{const c=$(id);if(c)c.scrollIntoView({behavior:'smooth',block:'start'})};
+/* Les cinq étapes mènent chacune à la rubrique correspondante */
+function pas(i){
+  if(i===0)return aller('#s-catalogue');
+  const f=['','faire','tous','payer','titre'][i];
+  if(MIENS&&MIENS.some(FILTRES[f][1])){liste(f);return aller('#s-miens')}
+  if(i===1)return aller('#s-catalogue');
+  aller('#s-reprendre');$('#sr').focus({preventScroll:true});dire(['','','Saisissez la référence et le code de suivi pour voir l’avancement.','Reprenez votre dossier : le paiement s’ouvre dans la rubrique « Frais et paiement ».','Reprenez votre dossier : le titre accordé s’y télécharge.'][i],'warn')}
 
 const champ=(c,v,attr)=>{const req=c.req?' *':'';
   if(c.t==='check')return'<div class="chk"><label><input type="checkbox" '+attr+(v?' checked':'')+'> '+esc(c.l)+req+'</label></div>';
@@ -53,13 +91,15 @@ const champ=(c,v,attr)=>{const req=c.req?' *':'';
 const blocLigne=(p,l,i)=>'<div class="ligne" data-ligne><b>Produit '+(i+1)+'</b> <button type="button" class="alt mini" data-oter>Retirer</button>'+p.lignes.map(c=>champ(c,l[c.k],'data-l="'+c.k+'"')).join('')+'</div>';
 function formulaire(p,champs,lignes){
   return p.champs.map(c=>champ(c,champs[c.k],'data-c="'+c.k+'"')).join('')+
-    (p.distance?'<button type="button" class="alt" id="ici">📍 Position du local : utiliser la mienne</button>':'')+
+    (p.distance?'<button type="button" class="alt" id="ici">📍 Position du local : utiliser la mienne</button> <button type="button" class="alt" id="dist">Vérifier la distance réglementaire</button><div id="distr" role="status"></div>':'')+
     (p.lignes?'<h2 style="margin-top:14px">Produits</h2><div id="lignes">'+(lignes&&lignes.length?lignes:[{}]).map((l,i)=>blocLigne(p,l,i)).join('')+'</div><button type="button" class="alt" id="plus">+ Ajouter un produit</button>':'');
 }
 const lire=(racine,att)=>Object.fromEntries([...racine.querySelectorAll('[data-'+att+']')].map(e=>[e.dataset[att],e.type==='checkbox'?e.checked:e.value]));
 const saisie=()=>({champs:lire($('#saisie'),'c'),lignes:$$('[data-ligne]').map(l=>lire(l,'l'))});
 function brancher(p){
   const ici=$('#ici');if(ici)ici.onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition(x=>{$('[data-c=lat]').value=x.coords.latitude.toFixed(6);$('[data-c=lon]').value=x.coords.longitude.toFixed(6)},()=>dire('Position refusée : saisissez les coordonnées.'),{timeout:12000}):dire('Géolocalisation indisponible.');
+  const dist=$('#dist');if(dist)dist.onclick=async()=>{const z=$('#distr');try{const j=await appel('/api/public/ouvertures/distance?lat='+encodeURIComponent($('[data-c=lat]').value)+'&lon='+encodeURIComponent($('[data-c=lon]').value));
+    z.innerHTML=j.conforme?'<div class="ok">Distance réglementaire respectée (minimum '+j.distance_min_m+' m).</div>':'<div class="warn"><b>Officine à moins de '+j.distance_min_m+' m :</b> '+j.conflits.map(c=>esc(c.nom)+' ('+c.distance+' m)').join(', ')+'.<br>Vous pouvez déposer la demande : une dérogation devra être motivée.</div>'}catch(x){z.innerHTML='<div class="err">'+esc(x.message)+'</div>'}};
   const oter=()=>$$('[data-oter]').forEach(b=>b.onclick=()=>{if($$('[data-ligne]').length>1)b.closest('[data-ligne]').remove()});
   const plus=$('#plus');if(plus){plus.onclick=()=>{$('#lignes').insertAdjacentHTML('beforeend',blocLigne(p,{},$$('[data-ligne]').length));oter()};oter()}
 }
@@ -69,7 +109,7 @@ function nouveau(code){
   $('#m').innerHTML='<button class="alt" id="retour">← Toutes les démarches</button><div class="card"><h2>'+esc(p.titre)+'</h2><div class="sub">'+esc(p.resume)+' Texte : '+esc(p.base)+'.'+(p.delai_jours?' Délai d’examen : jusqu’à '+p.delai_jours+' jours.':'')+(p.exoneration?' Exonération des frais : '+esc(p.exoneration)+'.':'')+'</div>'+
     '<div class="warn"><b>Pièces à préparer (PDF, JPEG ou PNG, 4 Mo au plus) :</b><br>'+p.pieces.map(x=>esc(x.l)+(x.req?' *':' (selon le cas)')).join('<br>')+'</div></div>'+
     '<form class="card" id="saisie" autocomplete="off" novalidate><h2>1. Demandeur</h2><label>Nom ou raison sociale *</label><input id="demandeur" maxlength="160"><div class="row"><div><label>Téléphone ou e-mail *</label><input id="contact" maxlength="120"></div><div><label>Province</label><select id="prov">'+CAT.provinces.map(x=>'<option'+(x==='Kinshasa'?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></div></div>'+
-    '<h2 style="margin-top:16px">2. Renseignements</h2>'+formulaire(p,{},[])+'<input class="hp" id="website" tabindex="-1" aria-hidden="true"><button>Enregistrer et passer aux pièces</button><div id="dire"></div></form>';
+    '<h2 style="margin-top:16px">2. Renseignements</h2>'+formulaire(p,{},[])+'<input class="hp" id="website" tabindex="-1" aria-hidden="true"><div class="sub">Étape suivante : joindre vos pièces, puis envoyer le dossier.</div><button>Enregistrer et joindre les pièces →</button><div id="dire"></div></form>';
   $('#retour').onclick=accueil;brancher(p);
   $('#saisie').onsubmit=async e=>{e.preventDefault();const btn=e.submitter;if(btn)btn.disabled=true;
     try{const r=await appel('/api/public/demarches',{proc:code,demandeur:$('#demandeur').value,contact:$('#contact').value,prov:$('#prov').value,website:$('#website').value,...saisie()});
@@ -78,57 +118,90 @@ function nouveau(code){
   scrollTo(0,0);
 }
 
-async function ouvrir(acces,info){
-  try{DOS=await appel('/api/public/demarches/'+encodeURIComponent(acces.ref)+'/dossier',{code:acces.code});garder(acces);dossier(info)}
+async function ouvrir(acces,info,cible){
+  try{DOS=await appel('/api/public/demarches/'+encodeURIComponent(acces.ref)+'/dossier',{code:acces.code});garder(acces);dossier(info);scrollTo(0,0);if(cible)aller('#s-'+cible)}
   catch(x){garder(null);if(!$('#dire'))accueil();dire(x.message)}
 }
 const action=async(nom,corps,info)=>{try{const r=await appel('/api/public/demarches/'+encodeURIComponent(ACCES.ref)+'/'+nom,{code:ACCES.code,...corps});
   if(r.ref){DOS=r;dossier(info)}else{await ouvrir(ACCES,info)}}catch(x){dire(x.message)}};
 
-const ETAPES=[['brouillon','Préparation'],['depose','Déposé'],['recevable','Recevable'],['evaluation','Évaluation'],['inspection','Inspection'],['accorde','Décision']];
+const ETAPES=[['brouillon','Préparation'],['depose','Envoyé'],['recevable','Recevable'],['evaluation','Évaluation'],['inspection','Inspection'],['accorde','Décision et titre']];
+/* Ce que l’usager doit faire maintenant : une seule consigne, avec le raccourci vers la bonne rubrique */
+function aFaire(d){
+  const x=d.paiement,ouvert=!['retire','rejete','classe','brouillon'].includes(d.statut);
+  const du=ouvert&&!x.regle&&((x.mode==='note'&&x.numero)||(x.mode==='importation'&&x.appels&&x.appels.length));
+  if(d.statut==='brouillon')return['Complétez votre dossier et envoyez-le','Joignez les pièces demandées, puis envoyez. L’ACOREP ne voit pas encore votre dossier.','pieces','Joindre mes pièces'];
+  if(d.statut==='complement')return['Répondez à la demande de complément','Corrigez ou ajoutez les éléments demandés, puis transmettez le complément.','pieces','Compléter mon dossier'];
+  if(du&&d.versements.length)return['Rien à faire : paiement en cours de rapprochement','Votre paiement est déclaré. Il sera confirmé après contrôle sur le relevé bancaire.','paiement','Voir mon paiement'];
+  if(du)return['Payez les frais','Payez à la banque, puis déclarez ici votre paiement pour que l’examen se poursuive.','paiement','Voir le paiement'];
+  if(d.statut==='accorde')return['Récupérez votre titre','Votre demande est accordée.',d.titre_delivre?'titre':'',d.titre_delivre?'Voir mon titre':''];
+  if(['rejete','retire','classe'].includes(d.statut))return['Ce dossier est clos','Vous pouvez commencer une nouvelle démarche.','',''];
+  return['Rien à faire pour le moment','L’ACOREP examine votre dossier. Revenez ici pour suivre son avancement.','echanges','Écrire à l’ACOREP']}
 function blocPaiement(d){
   const x=d.paiement;if(d.statut==='brouillon'||d.statut==='retire')return'';
-  let h='<div class="card"><h2>Frais et paiement</h2>';
+  let h='<div class="card" id="s-paiement"><h2>Frais et paiement</h2>';
   if(x.mode==='exonere')h+='<div class="ok">Aucun montant à payer : '+esc(x.motif)+'</div>';
   else if(x.mode==='note'){h+='<div class="'+(x.regle?'ok':'warn')+'">Note <b>'+esc(x.numero||x.note)+'</b> : '+x.montant+' USD — '+esc(x.statut)+(x.regle?'':' · reste dû '+x.reste+' USD')+(x.provisoire?'<br><small>Montant provisoire : barème à confirmer sur les textes officiels.</small>':'')+'</div>';
-    if(!x.regle)h+=x.lien?'<p><a href="'+esc(x.lien)+'" target="_blank" rel="noopener">Ouvrir la note de perception (à imprimer)</a><br><span class="sub">Payez à la banque avec cette note, puis déclarez le versement ci-dessous.</span></p>':'<p class="sub">La note est en cours d’ordonnancement. Vous pourrez la télécharger ici dès qu’elle sera émise.</p>'}
+    if(!x.regle)h+=x.lien?'<p><a class="btn" href="'+esc(x.lien)+'" target="_blank" rel="noopener">🧾 Ouvrir la note de perception (à imprimer) ↗</a><br><span class="sub">Payez à la banque avec cette note, puis déclarez votre paiement ci-dessous.</span></p>':'<p class="sub">La note est en cours d’ordonnancement. Vous pourrez la télécharger ici dès qu’elle sera émise.</p>'}
   else if(x.mode==='importation'&&x.appels){h+='<div class="'+(x.regle?'ok':'warn')+'">Dossier d’importation '+esc(x.dossier)+' — '+esc(x.statut)+'</div>'+x.appels.map(a=>'<p>Appel de paiement <b>'+esc(a.prn)+'</b> : '+a.montant+' USD — '+esc(a.statut.toLowerCase().replace(/_/g,' '))+'</p>').join('')}
   else h+='<p class="sub">'+esc(x.etape||'')+'</p>';
   const attendu=!x.regle&&((x.mode==='note'&&x.numero)||(x.mode==='importation'&&x.appels&&x.appels.length));
-  if(d.versements.length)h+='<div class="tb"><table><tr><th>Versement déclaré</th><th>Banque</th><th>Référence</th><th>Montant</th></tr>'+d.versements.map(v=>'<tr><td>'+jj(v.jour)+'</td><td>'+esc(v.banque)+'</td><td>'+esc(v.ref_bancaire)+'</td><td>'+v.montant+' '+esc(v.devise)+'</td></tr>').join('')+'</table></div>';
-  if(attendu)h+='<h2 style="margin-top:12px">Déclarer un versement</h2><div class="row"><div><label>Banque *</label><input id="vb"></div><div><label>Référence du bordereau *</label><input id="vr"></div></div><div class="row"><div><label>Montant *</label><input id="vm" type="number" step="any"></div><div><label>Devise</label><select id="vd"><option>USD</option><option>CDF</option></select></div></div><label>Date du versement</label><input id="vj" type="date"><button id="vok">Déclarer le versement</button><div class="sub">Le versement compte une fois rapproché du relevé bancaire. Aucun prélèvement n’est effectué par ce site.</div>';
+  if(d.versements.length)h+='<div class="tb"><table><tr><th>Paiement déclaré</th><th>Banque</th><th>Référence</th><th>Montant</th></tr>'+d.versements.map(v=>'<tr><td>'+jj(v.jour)+'</td><td>'+esc(v.banque)+'</td><td>'+esc(v.ref_bancaire)+'</td><td>'+v.montant+' '+esc(v.devise)+'</td></tr>').join('')+'</table></div>';
+  h+=d.paiements_en_ligne.map(y=>'<p><a class="btn alt" href="'+esc(y.recu)+'" target="_blank" rel="noopener">🧾 Reçu de paiement '+esc(y.ref)+' ↗</a></p>').join('');
+  const e=d.en_ligne;
+  if(e.ok)h+='<div class="faire"><b>Payer en ligne avec PayRus</b><div class="err">'+(e.mode==='payrus'?'Bac à sable PayRus':'Mode simulation')+' : aucun argent n’est débité.</div><label>Moyen de paiement</label><select id="pm">'+e.moyens.map(m=>'<option>'+esc(m)+'</option>').join('')+'</select><button type="button" id="payer">Payer '+e.montant+' '+esc(e.devise)+' en ligne →</button><div id="caisse"></div></div>';
+  if(d.paiement_attente&&e.ok)h+='<p><button type="button" class="alt" id="pverif" data-p="'+esc(d.paiement_attente)+'">J’ai payé sur PayRus : vérifier mon paiement</button></p>';
+  if(!e.ok&&e.motif)h+='<div class="warn">'+esc(e.motif)+'</div>';
+  if(attendu)h+='<h2 style="margin-top:12px">'+(e.ok?'Ou payer à la banque, puis déclarer mon paiement':'Payer à la banque, puis déclarer mon paiement')+'</h2><div class="row"><div><label>Banque *</label><input id="vb"></div><div><label>Référence du bordereau *</label><input id="vr"></div></div><div class="row"><div><label>Montant *</label><input id="vm" type="number" step="any"></div><div><label>Devise</label><select id="vd"><option>USD</option><option>CDF</option></select></div></div><label>Date du versement</label><input id="vj" type="date"><button id="vok">Déclarer mon paiement</button><div class="sub">Le paiement compte une fois rapproché du relevé bancaire. Aucun prélèvement n’est effectué par ce site.</div>';
   return h+'</div>';
 }
 function dossier(info){
   const d=DOS,p=proc(d.proc),mod=d.modifiable;
-  const rang={brouillon:0,complement:0,depose:1,recevable:2,evaluation:3,inspection:4,accorde:5,rejete:5,retire:0}[d.statut];
-  $('#m').innerHTML='<button class="alt" id="retour">← Fermer le dossier</button>'+
+  const rang={brouillon:0,complement:0,depose:1,recevable:2,evaluation:3,inspection:4,accorde:5,rejete:5,retire:0,classe:0}[d.statut];
+  $('#m').innerHTML='<button class="alt" id="retour">← Quitter mon dossier</button>'+
   '<div class="card"><h2>'+esc(d.titre)+'</h2><div class="row"><div><span class="sub">Référence</span><div class="code">'+esc(d.ref)+'</div></div><div><span class="sub">Code de suivi</span><div class="code">'+esc(ACCES.code)+'</div></div></div>'+
-    '<div class="etapes">'+ETAPES.filter(e=>e[0]!=='inspection'||(p&&p.inspection)).map(e=>'<span class="'+(ETAPES.findIndex(y=>y[0]===e[0])===rang?'on':'')+'">'+e[1]+'</span>').join('')+'</div>'+
+    '<div class="etapes">'+ETAPES.filter(e=>e[0]!=='inspection'||(p&&p.inspection)).map(e=>{const i=ETAPES.indexOf(e);return'<span class="'+(i===rang?'on':i<rang?'fait':'')+'"'+(i===rang?' aria-current="step"':'')+'>'+(i<rang?'✓ ':'')+e[1]+'</span>'}).join('')+'</div>'+
+    (f=>'<div class="faire"><span class="sub">Votre prochaine action</span><b>'+f[0]+'</b>'+f[1]+(f[2]?'<br><button type="button" data-va="'+f[2]+'">'+f[3]+' →</button>':'')+'</div>')(aFaire(d))+
     '<div class="'+(d.statut==='accorde'?'ok':d.statut==='rejete'?'err':'warn')+'"><b>'+esc(d.statut_lbl)+'</b>'+(d.motif?'<br>'+esc(d.motif):'')+(d.echeance?'<br><small>Examen attendu au plus tard le '+jj(d.echeance)+'</small>':'')+
-    (d.titre_delivre?'<br>Titre <b>'+esc(d.titre_delivre.numero)+'</b>'+(d.titre_delivre.fin?', valable jusqu’au '+jj(d.titre_delivre.fin):'')+'<br><a href="'+esc(d.titre_delivre.lien)+'" target="_blank" rel="noopener">Ouvrir le titre (à imprimer)</a>':'')+'</div><div id="dire">'+(info?'<div class="ok">'+esc(info)+'</div>':'')+'</div></div>'+
+    (d.titre_delivre?'<br><span id="s-titre"></span>Titre <b>'+esc(d.titre_delivre.numero)+'</b>'+(d.titre_delivre.fin?', valable jusqu’au '+jj(d.titre_delivre.fin):'')+'<br><a class="btn" href="'+esc(d.titre_delivre.lien)+'" target="_blank" rel="noopener">📄 Ouvrir le titre (à imprimer) ↗</a>':'')+'</div><div id="dire">'+(info?'<div class="ok">'+esc(info)+'</div>':'')+'</div></div>'+
   (d.controles.length?'<div class="card"><h2>Points relevés</h2>'+d.controles.map(c=>'<div class="'+(c.bloquant?'err':'warn')+'">'+(c.bloquant?'À corriger avant le dépôt : ':'')+esc(c.msg)+'</div>').join('')+'</div>':'')+
   (mod&&p?'<form class="card" id="saisie" novalidate><h2>Renseignements</h2>'+formulaire(p,d.champs,d.lignes)+'<button>Enregistrer les modifications</button></form>':'')+
-  '<div class="card"><h2>Pièces du dossier</h2>'+(p?p.pieces:[]).map(x=>{const jointes=d.pieces.filter(y=>y.cle===x.k);return'<div class="piece"><b>'+esc(x.l)+'</b>'+(x.req?' *':' <span class="sub">(selon le cas)</span>')+
+  '<div class="card" id="s-pieces"><h2>Pièces du dossier</h2>'+(p?p.pieces:[]).map(x=>{const jointes=d.pieces.filter(y=>y.cle===x.k);return'<div class="piece"><b>'+esc(x.l)+'</b>'+(x.req?' *':' <span class="sub">(selon le cas)</span>')+
       jointes.map(y=>'<div>✔ '+esc(y.nom)+' <span class="sub">('+Math.ceil(y.taille/1024)+' Ko)</span>'+(mod?' <button type="button" class="alt mini" data-sup="'+y.id+'">Retirer</button>':'')+'</div>').join('')+
       (mod?'<input type="file" data-piece="'+x.k+'" accept="application/pdf,image/jpeg,image/png">':(!jointes.length?'<div class="sub">non fournie</div>':''))+'</div>'}).join('')+
-    (mod?'<button id="deposer">'+(d.statut==='complement'?'Transmettre le complément':'Déposer le dossier')+'</button>':'')+'</div>'+
+    (mod?'<button id="deposer">'+(d.statut==='complement'?'Transmettre le complément':'Envoyer mon dossier à l’ACOREP')+'</button>':'')+'</div>'+
   blocPaiement(d)+
-  (d.statut!=='brouillon'?'<div class="card"><h2>Échanges avec l’ACOREP</h2>'+(d.messages.map(m=>'<div class="msg '+m.de+'"><b>'+(m.de==='demandeur'?'Vous':'ACOREP')+'</b> · <span class="sub">'+new Date(m.ts).toLocaleString('fr-FR')+'</span><br>'+esc(m.texte)+'</div>').join('')||'<div class="sub">Aucun message.</div>')+'<textarea id="mt" rows="2" style="margin-top:8px" placeholder="Votre message"></textarea><button id="mok" class="alt">Envoyer</button></div>':'')+
-  '<div class="card"><h2>Historique</h2><div class="tb"><table>'+d.historique.map(h=>'<tr><td>'+new Date(h.ts).toLocaleString('fr-FR')+'</td><td><b>'+esc(h.statut)+'</b><br>'+esc(h.note)+'</td></tr>').join('')+'</table></div>'+
+  (d.statut!=='brouillon'?'<div class="card" id="s-echanges"><h2>Échanges avec l’ACOREP</h2>'+(d.messages.map(m=>'<div class="msg '+m.de+'"><b>'+(m.de==='demandeur'?'Vous':'ACOREP')+'</b> · <span class="sub">'+new Date(m.ts).toLocaleString('fr-FR')+'</span><br>'+esc(m.texte)+'</div>').join('')||'<div class="sub">Aucun message.</div>')+'<textarea id="mt" rows="2" style="margin-top:8px" placeholder="Votre message"></textarea><button id="mok" class="alt">Envoyer</button></div>':'')+
+  '<div class="card"><h2>Suivi détaillé</h2><div class="tb"><table>'+d.historique.map(h=>'<tr><td>'+new Date(h.ts).toLocaleString('fr-FR')+'</td><td><b>'+esc(h.statut)+'</b><br>'+esc(h.note)+'</td></tr>').join('')+'</table></div>'+
     '<button class="alt" id="maj">Actualiser</button>'+(d.retirable?' <button class="alt" id="ret">Retirer ma demande</button>':'')+'</div>';
   $('#retour').onclick=()=>{garder(null);accueil()};
   $('#maj').onclick=()=>ouvrir(ACCES);
+  $$('[data-va]').forEach(b=>b.onclick=()=>{const c=$('#s-'+b.dataset.va);if(c)c.scrollIntoView({behavior:'smooth',block:'start'})});
   const ret=$('#ret');if(ret)ret.onclick=()=>{if(confirm('Retirer définitivement cette demande ?'))action('retirer',{})};
   if(mod&&p){brancher(p);$('#saisie').onsubmit=e=>{e.preventDefault();action('modifier',saisie(),'Modifications enregistrées.')};
     $$('[data-sup]').forEach(b=>b.onclick=()=>action('retirer-piece',{id:+b.dataset.sup},'Pièce retirée.'));
     $$('[data-piece]').forEach(i=>i.onchange=()=>{const f=i.files[0];if(!f)return;if(f.size>CAT.taille_max){dire('Fichier trop volumineux (4 Mo au plus).');i.value='';return}
       const l=new FileReader();l.onload=()=>action('pieces',{cle:i.dataset.piece,nom:f.name,data:l.result},'Pièce ajoutée : '+f.name);l.readAsDataURL(f)});
     /* le dépôt enregistre d’abord ce qui est à l’écran */
-    $('#deposer').onclick=async()=>{try{await appel('/api/public/demarches/'+ACCES.ref+'/modifier',{code:ACCES.code,...saisie()});await action('deposer',{},'Dossier transmis. Suivez ici son examen.')}catch(x){dire(x.message)}}}
+    $('#deposer').onclick=async()=>{try{await appel('/api/public/demarches/'+ACCES.ref+'/modifier',{code:ACCES.code,...saisie()});await action('deposer',{},'Dossier envoyé. Suivez ici son examen.')}catch(x){dire(x.message)}}}
+  const pb=$('#payer');if(pb)pb.onclick=async()=>{try{const base='/api/public/demarches/'+encodeURIComponent(ACCES.ref),r=await appel(base+'/paiement',{code:ACCES.code,moyen:$('#pm').value});
+    if(r.mode==='payrus'){caissePayRus(r);return}
+    /* Fenêtre de paiement intégrée : simulation, sans que ce site voie de données de carte */
+    $('#caisse').innerHTML='<div class="ligne" role="group" aria-label="Paiement PayRus (simulation)"><b>PayRus — simulation</b><br>Note '+esc(r.note)+' · '+r.montant+' '+esc(r.devise)+' · '+esc(r.moyen)+'<br><button type="button" id="pok">Confirmer (simulation)</button> <button type="button" class="alt" id="pnon">Annuler</button></div>';
+    $('#pnon').onclick=()=>$('#caisse').innerHTML='';
+    $('#pok').onclick=()=>{$('#pok').disabled=true;action('paiement-confirmer',{paiement:r.ref},'Paiement simulé enregistré. Votre reçu est dans « Frais et paiement ».')}}catch(x){dire(x.message)}};
+  const pv=$('#pverif');if(pv)pv.onclick=async()=>{const f=await verifier(pv.dataset.p);if(f&&f.paiement_attente)dire('PayRus n’a pas encore confirmé ce paiement.')};
   const mok=$('#mok');if(mok)mok.onclick=()=>action('message',{texte:$('#mt').value},'Message envoyé.');
-  const vok=$('#vok');if(vok)vok.onclick=()=>action('versement',{banque:$('#vb').value,ref_bancaire:$('#vr').value,montant:$('#vm').value,devise:$('#vd').value,jour:$('#vj').value},'Versement déclaré.');
+  const vok=$('#vok');if(vok)vok.onclick=()=>action('versement',{banque:$('#vb').value,ref_bancaire:$('#vr').value,montant:$('#vm').value,devise:$('#vd').value,jour:$('#vj').value},'Paiement déclaré.');
 }
+
+/* Page de paiement PayRus intégrée : le moyen de paiement se saisit chez PayRus. La confirmation est demandée au serveur, jamais crue sur parole. */
+async function verifier(ref){try{const f=await appel('/api/public/demarches/'+encodeURIComponent(ACCES.ref)+'/paiement-verifier',{code:ACCES.code,paiement:ref});
+  if(f.paiements_en_ligne.some(y=>y.ref===ref)){await ouvrir(ACCES,'Paiement confirmé par PayRus (bac à sable). Votre reçu est dans « Frais et paiement ».','paiement')}return f}catch(x){dire(x.message)}}
+function caissePayRus(r){
+  const c=$('#caisse');c.innerHTML='<div class="ligne" role="group" aria-label="Paiement PayRus"><iframe title="Paiement PayRus" src="'+esc(r.page)+'" style="width:100%;height:560px;border:0"></iframe><a href="'+esc(r.page)+'" target="_blank" rel="noopener">Ouvrir la page de paiement dans un nouvel onglet ↗</a> <button type="button" class="alt" id="pnon">Fermer</button></div>';
+  const cadre=c.querySelector('iframe');let n=0;$('#pnon').onclick=()=>c.innerHTML='';
+  const boucle=setInterval(async()=>{if(!document.contains(cadre)||++n>90){clearInterval(boucle);return}const f=await verifier(r.ref);if(f&&!f.paiement_attente)clearInterval(boucle)},4000)}
 
 (async()=>{try{CAT=await appel('/api/public/demarches');let a=null;try{a=JSON.parse(sessionStorage.getItem('demarche'))}catch{}
   const voulu=new URLSearchParams(location.search).get('demarche');

@@ -16,21 +16,6 @@
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
 .flag{height:6px;background:linear-gradient(90deg,var(--rdc-blue) 0 60%,var(--rdc-yellow) 60% 80%,var(--rdc-red) 80%)}
-header{background:var(--ac-green);color:#fff;display:flex;align-items:center;gap:14px;padding:8px 16px;position:sticky;top:0;z-index:1200}
-header .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
-header .brand small{display:block;font-weight:400;font-size:11px;opacity:.85}
-header .sp{flex:1}
-header select{padding:6px 8px;border-radius:6px;border:0;font:inherit}
-#menuBtn{display:none;background:none;border:0;color:#fff;font-size:22px;cursor:pointer}
-.layout{display:flex;min-height:calc(100vh - 58px)}
-nav{width:232px;background:#fff;border-right:1px solid var(--line);padding:10px 8px;flex-shrink:0}
-nav a{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:8px;color:var(--ink);text-decoration:none;margin-bottom:2px}
-nav a:hover{background:#EAF2ED}
-nav a.on{background:var(--ac-green);color:#fff}
-nav a.on .dot{background:var(--rdc-yellow)}
-nav .dot{width:8px;height:8px;border-radius:50%;background:var(--rdc-blue)}
-nav h6{margin:14px 10px 4px;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
-main{flex:1;padding:18px;min-width:0}
 h1{font-size:21px;margin:0 0 4px}
 .sub{color:var(--mute);margin-bottom:14px}
 .grid{display:grid;gap:14px}
@@ -78,13 +63,8 @@ label{display:block;font-size:12px;color:var(--mute);margin:8px 0 3px}
 .pipe .it{background:#fff;border:1px solid var(--line);border-left:4px solid var(--rdc-blue);border-radius:8px;padding:6px 8px;margin-bottom:6px;font-size:12px}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 @media(max-width:860px){
-  header{flex-wrap:wrap;gap:8px}header select{max-width:100%;min-width:0}header .brand small{display:none}header .navb{padding:4px 8px}
-  nav{position:fixed;left:-250px;top:var(--hh,64px);bottom:0;z-index:1100;transition:left .2s;overflow:auto}
-  nav.open{left:0;box-shadow:0 0 30px rgba(0,0,0,.3)}
-  #menuBtn{display:block}
   .maplay{grid-template-columns:1fr}
   #map{height:430px}
-  main{padding:12px}
 }
 @media print{
   header,nav,.flag,#crumbs,.noprint,#ep-pill,#ep-panel,#bell,.navb{display:none!important}
@@ -99,12 +79,8 @@ label{display:block;font-size:12px;color:var(--mute);margin:8px 0 3px}
   body:has(.modal.on) .modal.on{position:static;background:none;display:block;padding:0}
   body:has(.modal.on) .modal .box{box-shadow:none;max-height:none;overflow:visible;max-width:none;width:auto;padding:0}
 }
-.navb{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);color:#fff;padding:5px 10px;border-radius:8px;cursor:pointer;font:inherit}
-.navb:hover{background:rgba(255,255,255,.28)}.navb:disabled{opacity:.4;cursor:default}
 #crumbs{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
 #crumbs button{padding:4px 10px}
-#bell{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);color:#fff;padding:5px 10px;border-radius:8px;cursor:pointer}
-#bell b{background:var(--rdc-red);border-radius:99px;padding:0 6px;margin-left:3px}
 #scopePill{background:var(--rdc-yellow);color:#4a3b00;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700}
 .tiles{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
 a.tile{text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:4px;border-top:4px solid var(--rdc-blue);transition:transform .1s,box-shadow .1s}
@@ -118,26 +94,32 @@ a.tile .ico{font-size:30px}a.tile small{color:var(--mute)}a.tile b,a.tile small,
 .gp .kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.gp .kv div{background:#F3F8F5;border-radius:8px;padding:6px 8px}.gp .kv b{display:block;font-size:19px}.gp .kv small{color:var(--mute)}
 .leaflet-tooltip.gtip{font:13px system-ui;line-height:1.35}
 </style>
+<link rel="stylesheet" href="/shell.css">
 </head>
 <body>
+<a class="skip" id="skip" href="#main">Aller au contenu</a>
 <div class="flag"></div>
 <div style="background:#FFF3C4;color:#5A4500;text-align:center;font-size:12px;padding:3px 8px;border-bottom:1px solid #E6D27A">Prototype de démonstration BITEC — non officiel · <a href="/m/" style="color:inherit">Version mobile</a></div>
 <header>
-  <button id="menuBtn" aria-label="Menu">☰</button>
-  <button class="navb" id="navBack" title="Page précédente">◀</button><button class="navb" id="navFwd" title="Page suivante">▶</button><button class="navb" id="navHome" title="Retour à l’accueil">🏠 Accueil</button>
-  <div class="brand">
-    <img src="/assets/brand/E-Pharma_symbole_128px.png" width="40" height="40" alt="Logo E-Pharma" style="border-radius:10px">
-    <div>E-Pharma<small>Plateforme intégrée de gestion des officines pharmaceutiques</small></div>
-  </div>
+  <button id="menuBtn" type="button" aria-label="Menu" aria-controls="nav" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="#home" title="Retour à l’accueil">
+    <img src="/assets/brand/E-Pharma_symbole_128px.png" width="38" height="38" alt="" style="border-radius:10px">
+    <span>E-Pharma<small>Gestion des officines pharmaceutiques</small></span>
+  </a>
+  <button type="button" id="searchBtn" aria-haspopup="dialog" aria-keyshortcuts="Control+K /"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 100 13 6.5 6.5 0 000-13M15.5 15.5L21 21"/></svg><span>Rechercher un écran…</span><kbd aria-hidden="true">Ctrl K</kbd></button>
   <div class="sp"></div>
-  <span id="scopePill" style="display:none"></span><button id="bell" title="Messagerie : alertes de votre secteur" style="display:none">🔔<b id="bellN">0</b></button>
-  <select id="role" title="Profil utilisateur (démonstration)"></select><button id="authBtn" class="navb" style="margin-left:8px;white-space:nowrap"></button>
+  <span id="scopePill" style="display:none"></span><button id="bell" title="Messagerie : alertes de votre secteur" aria-label="Messagerie : alertes de votre secteur" style="display:none">🔔<b id="bellN">0</b></button>
+  <select id="role" title="Profil utilisateur (démonstration)" aria-label="Profil utilisateur (démonstration)"></select><button id="authBtn" class="navb"></button>
 </header>
 <div class="layout">
-  <nav id="nav"></nav>
-  <main><div id="crumbs"></div><div id="view"></div></main>
+  <nav id="nav" aria-label="Menu principal"><div id="navList"></div><button type="button" id="navRail"></button></nav>
+  <div class="navscrim" id="navScrim" hidden></div>
+  <main id="main" tabindex="-1"><div id="crumbs"></div><div id="view"></div></main>
 </div>
-<div class="modal" id="modal"><div class="box"><div id="mbody" class="printable"></div><div class="row noprint" style="margin-top:12px"><button onclick="window.print()">Imprimer</button><button class="alt" onclick="closeM()">Fermer</button></div></div></div>
+<div id="navFly" role="group" hidden></div>
+<nav id="tabbar" aria-label="Accès rapide"></nav>
+<div id="palette" hidden><div class="palbox" role="dialog" aria-modal="true" aria-label="Rechercher un écran"><div class="palin"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 100 13 6.5 6.5 0 000-13M15.5 15.5L21 21"/></svg><input id="palQ" type="text" role="combobox" aria-expanded="true" aria-controls="palList" aria-label="Rechercher un écran" placeholder="Nom d’un écran ou mot-clé : amende, lot, carte…" autocomplete="off" spellcheck="false"><kbd aria-hidden="true">Échap</kbd></div><div id="palList" role="listbox" aria-label="Écrans"></div></div></div>
+<div class="modal" id="modal"><div class="box" role="dialog" aria-modal="true" tabindex="-1"><div id="mbody" class="printable"></div><div class="row noprint" style="margin-top:12px"><button onclick="window.print()">Imprimer</button><button class="alt" onclick="closeM()">Fermer</button></div></div></div>
 
 <script src="/config.js"></script>
 <script src="/offline.js"></script>
@@ -197,7 +179,7 @@ const ROLES={
   pharma:{n:'Gestionnaire d’officine',m:['home','pharma','distribution','products','supply','rx']},
   med:{n:'Médecin',m:['home','rx','products']},
   verif:{n:'Agent de vérification',m:['home','messages','signalements','map','products']}};
-const MODS={demarches:['Démarches en ligne'],distribution:['Commandes & distribution'],home:['Accueil'],messages:['Messagerie'],signalements:['Signalements'],tarifs:['Barèmes & simulateur'],dash:['Tableau de bord'],map:['Cartographie SIG'],reg:['Identification des officines'],supply:['Circuit d’approvisionnement'],rx:['Prescription électronique'],pharma:['Officine : stock & délivrance'],insp:['Inspection, PV & POS'],titles:['Titres, alertes & AMM'],reports:['Rapports'],sources:['Sources de données'],licences:['Licences mensuelles'],products:['Médicaments autorisés'],roles:['Rôles & droits']};
+const MODS={demarches:['Démarches en ligne'],distribution:['Commandes & distribution'],home:['Accueil'],messages:['Messagerie'],signalements:['Signalements'],tarifs:['Barèmes & simulateur'],dash:['Tableau de bord'],map:['Cartographie SIG'],reg:['Identification des officines'],supply:['Circuit d’approvisionnement'],rx:['Prescription électronique'],pharma:['Officine : stock & délivrance'],insp:['Inspection, PV & POS'],titles:['Échéances & alertes'],reports:['Rapports'],sources:['Sources de données'],licences:['Licences mensuelles'],products:['Médicaments autorisés'],roles:['Rôles & droits']};
 
 /* ====================== Utilitaires ====================== */
 let _s=20260;const rnd=()=>{_s=(_s*1664525+1013904223)%4294967296;return _s/4294967296};
@@ -213,8 +195,9 @@ const hav=(a,b,c,d)=>{const R=6371000,t=x=>x*Math.PI/180,dl=t(c-a),dg=t(d-b);con
 const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(16).toUpperCase().padStart(8,'0')};
 const tag=(t,c)=>`<span class="tag t-${c}">${esc(t)}</span>`;
 function qrSvg(text,size=110){try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:3,margin:0,scalable:true}).replace('<svg','<svg style="width:'+size+'px;height:'+size+'px"')}catch(e){return '<div class="note">QR indisponible hors ligne</div>'}}
-function openM(h){$('#mbody').innerHTML=h;$('#modal').classList.add('on')}
-function closeM(){$('#modal').classList.remove('on')}
+let M_FROM=null;
+function openM(h){const m=$('#modal');if(!m.classList.contains('on'))M_FROM=document.activeElement;$('#mbody').innerHTML=h;m.classList.add('on');($('#mbody').querySelector('input,select,textarea')||m.querySelector('.box')).focus({preventScroll:true})}
+function closeM(){$('#modal').classList.remove('on');if(M_FROM&&M_FROM.isConnected)M_FROM.focus({preventScroll:true});M_FROM=null}
 const docLink=(t,id)=>`/print.html?t=${t}&id=${encodeURIComponent(id)}&r=${ROLE}&u=${encodeURIComponent(USERID())}`;
 const msg=(t,k='okmsg')=>`<div class="${k}">${t}</div>`;
 
@@ -286,8 +269,8 @@ $('#role').onchange=async e=>{
   try{await refresh()}catch(er){fail(er)}
   if(ROLE==='pharma')DB.pharmaOff=p.ref;
   if(!ROLES[ROLE].m.includes(CUR))CUR='home';NAV.stack=[CUR];NAV.i=0;NAV.silent=location.hash.slice(1)!==CUR;location.hash=CUR;go()};
-$('#menuBtn').onclick=()=>$('#nav').classList.toggle('open');
 function navTo(m,o={}){
+  if(m==='ouvertures')m='demarches';   // ancien écran, réuni avec les autres demandes
   if(!MODS[m]||!ROLES[ROLE].m.includes(m))m='home';
   if(o.push!==false&&NAV.stack[NAV.i]!==m){NAV.stack=NAV.stack.slice(0,NAV.i+1);NAV.stack.push(m);NAV.i=NAV.stack.length-1}
   CUR=m;if(location.hash.slice(1)!==m){NAV.silent=true;location.hash=m}go()}
@@ -295,18 +278,19 @@ window.addEventListener('hashchange',()=>{if(NAV.silent){NAV.silent=false;return
 function navBack(){if(NAV.i>0){NAV.i--;navTo(NAV.stack[NAV.i],{push:false})}}
 function navFwd(){if(NAV.i<NAV.stack.length-1){NAV.i++;navTo(NAV.stack[NAV.i],{push:false})}}
 function updCrumbs(){
-  const b=$('#navBack'),f=$('#navFwd');if(b)b.disabled=NAV.i<=0;if(f)f.disabled=NAV.i>=NAV.stack.length-1;
   const c=$('#crumbs');if(!c)return;
-  c.innerHTML=CUR==='home'?'':'<button class="alt sm" id="cBack">← Retour</button><button class="alt sm" id="cHome">🏠 Accueil</button><span>Accueil › <b style="color:var(--ink)">'+esc(MODS[CUR][0])+'</b></span>';
-  const cb=$('#cBack'),ch=$('#cHome');if(cb)cb.onclick=()=>NAV.i>0?navBack():navTo('home');if(ch)ch.onclick=()=>navTo('home')}
-$('#navBack').onclick=navBack;$('#navFwd').onclick=navFwd;$('#navHome').onclick=()=>navTo('home');
+  const g=window.EPNAV&&EPNAV.groupOf(CUR);
+  c.innerHTML=CUR==='home'?'':'<button class="alt sm" id="cBack">← Retour</button><a href="#home">Accueil</a>'+(g?'<span>› '+esc(g)+'</span>':'')+'<span>› <b style="color:var(--ink)" aria-current="page">'+esc(MODS[CUR][0])+'</b></span>';
+  const cb=$('#cBack');if(cb)cb.onclick=()=>NAV.i>0?navBack():navTo('home');
+  if(CUR!=='home'&&window.EPNAV)EPNAV.star(c)}
 $('#bell').onclick=()=>navTo('messages');
 function go(){
   if(window._impT){clearInterval(window._impT);window._impT=null}
   if(window._map){window._map.remove();window._map=null}
-  buildNav();$('#nav').classList.remove('open');
+  if(HOMEMAP){try{HOMEMAP.destroy()}catch{}HOMEMAP=null}   // la carte d’accueil ne doit pas survivre à sa page
+  buildNav();
   const v=$('#view');v.innerHTML='';
-  ({dash:vDash,map:vMap,reg:vReg,supply:vSupply,rx:vRx,pharma:vPharma,insp:vInsp,titles:vTitles,reports:vReports,sources:vSources,licences:vLic,products:vProducts,roles:vRoles,home:vHome,messages:vMessages,signalements:vSignalements,tarifs:vTarifs,imports:vImports,pharmaco:vPharmaco,ouvertures:vOuvertures,ptps:window.vPtps,collecte:window.vCollecte,rappels:window.vRappels,connecteurs:window.vConnecteurs,securite:window.vSecurite,recettes:window.vRecettes,demarches:window.vDemarches,distribution:window.vDistribution,parametrage:window.vParametrage})[CUR](v);updCrumbs();
+  ({dash:vDash,map:vMap,reg:vReg,supply:vSupply,rx:vRx,pharma:vPharma,insp:vInsp,titles:vTitles,reports:vReports,sources:vSources,licences:vLic,products:vProducts,roles:vRoles,home:vHome,messages:vMessages,signalements:vSignalements,tarifs:vTarifs,imports:vImports,pharmaco:vPharmaco,ptps:window.vPtps,collecte:window.vCollecte,rappels:window.vRappels,connecteurs:window.vConnecteurs,securite:window.vSecurite,recettes:window.vRecettes,demarches:window.vDemarches,distribution:window.vDistribution,parametrage:window.vParametrage})[CUR](v);updCrumbs();
   window.scrollTo(0,0);
 }
 const head=(t,s)=>`<h1>${t}</h1><div class="sub">${s}</div>`;
@@ -682,10 +666,10 @@ async function vTitles(v){
   const F={prov:'',lvl:'',type:''};
   const canAck=['admin','manager','insp'].includes(ROLE);
   const A=DB.amm,open=notifs.filter(n=>!n.ack_ts);
-  v.innerHTML=head('Alertes, rappels & cycle de vie des dossiers','Rappels automatiques J-90, J-60, J-30, J-7 et échéance dépassée, délais de traitement des dossiers'+(SCOPE?' — province : '+esc(SCOPE):''))+
-  '<div class="grid g4"><div class="card kpi r"><div class="v">'+open.filter(n=>n.level==='bad').length+'</div><div class="l">Alertes urgentes non acquittées</div></div><div class="card kpi y"><div class="v">'+open.filter(n=>n.level==='warn').length+'</div><div class="l">À suivre</div></div><div class="card kpi"><div class="v">'+A.filter(a=>a.etape<4).length+'</div><div class="l">Dossiers en cours</div></div><div class="card kpi r"><div class="v">'+A.filter(ammLate).length+'</div><div class="l">Dossiers hors délai</div></div></div>'+
+  v.innerHTML=head('Échéances & alertes','Rappels automatiques J-90, J-60, J-30, J-7 et échéance dépassée. Les nouvelles demandes s’instruisent dans <a href="#demarches">Démarches en ligne</a>.'+(SCOPE?' — province : '+esc(SCOPE):''))+
+  '<div class="grid g4"><div class="card kpi r"><div class="v">'+open.filter(n=>n.level==='bad').length+'</div><div class="l">Alertes urgentes non acquittées</div></div><div class="card kpi y"><div class="v">'+open.filter(n=>n.level==='warn').length+'</div><div class="l">À suivre</div></div><div class="card kpi"><div class="v">'+A.filter(a=>a.etape<4).length+'</div><div class="l">Dossiers AMM en cours</div></div><div class="card kpi r"><div class="v">'+A.filter(ammLate).length+'</div><div class="l">Dossiers hors délai</div></div></div>'+
   '<div class="card" style="margin-top:14px"><h3>Alertes et rappels ('+open.length+' à traiter)</h3><div class="row"><div><label>Niveau</label><select id="fl"><option value="">Tous</option><option value="bad">Urgent</option><option value="warn">À suivre</option><option value="info">Information</option></select></div>'+(SCOPE?'':'<div><label>Province</label><select id="fpn"><option value="">Toutes</option>'+PROVS.map(p=>'<option>'+p[0]+'</option>').join('')+'</select></div>')+'<div><label>Afficher</label><select id="fa"><option value="open">Non acquittées</option><option value="all">Toutes</option></select></div></div><div id="nlist"></div></div>'+
-  '<div class="card" style="margin-top:14px"><h3>Dossiers de demande et de renouvellement (AMM, autorisation d’importation, agrément) '+(can('amm','C')?'<button class="sm" id="ammNew" style="margin-left:10px">+ Nouveau dossier</button>':'')+'</h3><div class="row"><div><label>Type</label><select id="ft"><option value="">Tous</option>'+['AMM (mise sur le marché)','Licence d’importation','Agrément dépôt','Renouvellement AMM'].map(x=>'<option>'+x+'</option>').join('')+'</select></div>'+(SCOPE?'':'<div><label>Province</label><select id="fpp"><option value="">Toutes</option>'+PROVS.map(p=>'<option>'+p[0]+'</option>').join('')+'</select></div>')+'</div><div class="pipe" id="pipe" style="margin-top:10px"></div></div>';
+  '<div class="card" style="margin-top:14px"><h3>Dossiers enregistrés directement (AMM, importation, agrément) '+(can('amm','C')?'<button class="sm" id="ammNew" style="margin-left:10px">+ Dossier reçu sur papier</button>':'')+'</h3><div class="row"><div><label>Type</label><select id="ft"><option value="">Tous</option>'+['AMM (mise sur le marché)','Licence d’importation','Agrément dépôt','Renouvellement AMM'].map(x=>'<option>'+x+'</option>').join('')+'</select></div>'+(SCOPE?'':'<div><label>Province</label><select id="fpp"><option value="">Toutes</option>'+PROVS.map(p=>'<option>'+p[0]+'</option>').join('')+'</select></div>')+'</div><div class="pipe" id="pipe" style="margin-top:10px"></div></div>';
   const drawN=()=>{const lv=$('#fl').value,pv=$('#fpn')?$('#fpn').value:'',all=$('#fa').value==='all';
     const L=notifs.filter(n=>(!lv||n.level===lv)&&(!pv||n.prov===pv)&&(all||!n.ack_ts));
     $('#nlist').innerHTML=L.length?'<div class="scroll" style="max-height:320px"><table>'+L.slice(0,80).map(n=>'<tr style="'+(n.ack_ts?'opacity:.55':'')+'"><td>'+tag(n.level==='bad'?'Urgent':n.level==='warn'?'À suivre':'Info',n.level)+'</td><td>'+esc(n.msg)+'<br><small>'+esc(n.prov||'')+' · '+(n.kind==='delai'?'délai de traitement':'échéance de titre')+(n.ack_ts?' · acquittée par '+esc(n.ack_by):'')+'</small></td><td>'+(canAck&&!n.ack_ts?'<button class="sm alt" data-ack="'+n.id+'">Acquitter</button>':'')+'</td></tr>').join('')+'</table></div>':'<div class="sub">Aucune alerte.</div>';
@@ -863,13 +847,13 @@ function sigModal(){
 
 /* ====================== Accueil ====================== */
 const MICON={messages:'✉️',signalements:'🚨',tarifs:'🧮',dash:'📊',map:'🗺️',reg:'🪪',products:'💊',supply:'🚚',rx:'📝',pharma:'🏪',insp:'📋',titles:'🔔',reports:'📈',roles:'🔐',sources:'🔌',licences:'💳',imports:'<svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Échange de données"><rect x="3" y="6" width="13" height="13" rx="3"/><rect x="32" y="29" width="13" height="13" rx="3"/><path d="M22 12h18m0 0-5-5m5 5-5 5"/><path d="M26 36H8m0 0 5-5m-5 5 5 5"/><circle cx="9.5" cy="12.5" r="1.4" fill="currentColor"/><circle cx="38.5" cy="35.5" r="1.4" fill="currentColor"/></svg>'};
-const MDESC={messages:'Alertes et messages de votre secteur',signalements:'Officines illégales, plaintes, ventes à l’étalage',tarifs:'Barèmes, paramètres et simulateur de recettes',dash:'Indicateurs nationaux et alertes',map:'Carte interactive : provinces, villes, statistiques',reg:'Registre des officines et cartes annuelles',products:'Liste des médicaments autorisés',supply:'Importation, dépôts et approvisionnements',rx:'Ordonnances électroniques : imprimer, PDF, envoi',pharma:'Stock et délivrance par QR code',insp:'Procès-verbaux, amendes et paiement',titles:'Alertes, rappels et suivi des dossiers',reports:'Conformité et disponibilité des produits',roles:'Droits CRUD par profil',sources:'Intégrations et sources de données',licences:'Abonnements mensuels',imports:'Quote-part ACOREP, contrôles OCC, SYDONIA et rétrocession'};
+const MDESC={messages:'Alertes et messages de votre secteur',signalements:'Officines illégales, plaintes, ventes à l’étalage',tarifs:'Barèmes, paramètres et simulateur de recettes',dash:'Indicateurs nationaux et alertes',map:'Carte interactive : provinces, villes, statistiques',reg:'Registre des officines et cartes annuelles',products:'Liste des médicaments autorisés',supply:'Importation, dépôts et approvisionnements',rx:'Ordonnances électroniques : imprimer, PDF, envoi',pharma:'Stock et délivrance par QR code',insp:'Procès-verbaux, amendes et paiement',titles:'Titres à renouveler, rappels et dossiers AMM en cours',reports:'Conformité et disponibilité des produits',roles:'Droits CRUD par profil',sources:'Intégrations et sources de données',licences:'Abonnements mensuels',imports:'Quote-part ACOREP, contrôles OCC, SYDONIA et rétrocession'};
 function vHome(v){
   const p=PERSONAS.find(x=>x.id===PID);const O=DB.officines;
-  v.innerHTML=(O.length&&can('officines','R')?'<div class="card" style="padding:8px;margin-bottom:14px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 4px 6px"><b>Situation sur le territoire national</b><span class="sub" style="margin:0">Établissements et importateurs · zoomez pour voir les rues</span><button class="alt" id="hmReset" style="margin-left:auto">Vue RDC complète</button></div><div id="hmapc" style="height:min(58vh,520px);min-height:300px;border-radius:10px"></div></div>':'')+
-  head('Bienvenue'+(p?', '+esc(p.nom):''),esc(ROLE_LABELS[ROLE]||ROLE)+(ROLE==='insp'||ROLE==='manager'?(SCOPE?' · périmètre : '+esc(SCOPE):' · périmètre national'):''))+
-  (O.length&&can('officines','R')?'<div class="grid g4" style="margin-bottom:14px"><div class="card kpi g"><div class="v">'+O.filter(o=>o.statut!=='clandestine').length+'</div><div class="l">Officines et pharmacies '+(SCOPE?'de '+esc(SCOPE):'identifiées')+'</div></div><div class="card kpi y"><div class="v">'+O.filter(o=>o.statut==='renouvellement'||o.statut==='expiree').length+'</div><div class="l">Titres à renouveler ou expirés</div></div><div class="card kpi r"><div class="v">'+O.filter(o=>o.statut==='clandestine').length+'</div><div class="l">Officines non autorisées signalées</div></div><div class="card kpi"><div class="v">'+DB.amm.filter(a=>a.etape<4).length+'</div><div class="l">Dossiers en cours</div></div></div>':'')+
-  '<div class="grid tiles">'+ROLES[ROLE].m.filter(m=>m!=='home').map(m=>'<a class="card tile" href="#'+m+'"><div class="ico">'+MICON[m]+'</div><b>'+esc(MODS[m][0])+'</b><small>'+esc(MDESC[m])+'</small></a>').join('')+'</div>';
+  v.innerHTML=head('Bienvenue'+(p?', '+esc(p.nom):''),esc(ROLE_LABELS[ROLE]||ROLE)+(ROLE==='insp'||ROLE==='manager'?(SCOPE?' · périmètre : '+esc(SCOPE):' · périmètre national'):''))+
+  (O.length&&can('officines','R')?'<div class="grid g4" style="margin-bottom:14px"><div class="card kpi g"><div class="v">'+O.filter(o=>o.statut!=='clandestine').length+'</div><div class="l">Officines et pharmacies '+(SCOPE?'de '+esc(SCOPE):'identifiées')+'</div></div><div class="card kpi y"><div class="v">'+O.filter(o=>o.statut==='renouvellement'||o.statut==='expiree').length+'</div><div class="l">Titres à renouveler ou expirés</div></div><div class="card kpi r"><div class="v">'+O.filter(o=>o.statut==='clandestine').length+'</div><div class="l">Officines non autorisées signalées</div></div><div class="card kpi"><div class="v">'+DB.amm.filter(a=>a.etape<4).length+'</div><div class="l">Dossiers AMM en cours</div></div></div>':'')+
+  (O.length&&can('officines','R')?'<div class="card" style="padding:8px;margin-bottom:14px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 4px 6px"><b>Situation sur le territoire national</b><span class="sub" style="margin:0">Établissements et importateurs · zoomez pour voir les rues</span><button class="alt" id="hmReset" style="margin-left:auto">Vue RDC complète</button></div><div id="hmapc" style="height:min(58vh,520px);min-height:300px;border-radius:10px"></div></div>':'')+
+  EPNAV.tiles();
   homeRdc(v,O)}
 /* Carte d'ensemble de la RDC (sans fond ni inscriptions) : tous les établissements visibles par le profil connecté */
 let HOMEMAP=null;
@@ -928,10 +912,10 @@ function showLogin(msg){
     catch(e){const u_=$('#lg_u').value,p_=$('#lg_p').value;showLogin(e.message);$('#lg_u').value=u_;if(/MFA/.test(e.message)){$('#lg_p').value=p_;$('#lg_o').focus()}}};
   $('#lg_go').onclick=go1;$('#lg_p').onkeydown=e=>{if(e.key==='Enter')go1()}}
 function authBtn(){const b=$('#authBtn'),s=$('#role');if(!b)return;const u=SES.tok&&SES.user;
-  if(u){b.textContent='⎋ Déconnexion';b.title='Connecté : '+u.nom+' ('+(u.roleLabel||u.role)+')';b.onclick=()=>{SES.clear();location.reload()};if(s)s.style.display='none'}   // le jeton fixe le profil : le sélecteur de démonstration est masqué
-  else{b.textContent='🔑 Connexion';b.title='Se connecter avec un compte';b.onclick=()=>showLogin();if(s)s.style.display=''}}
+  if(u){b.innerHTML='⎋ <span class="lbl">Déconnexion</span>';b.setAttribute('aria-label','Déconnexion');b.title='Connecté : '+u.nom+' ('+(u.roleLabel||u.role)+')';b.onclick=()=>{SES.clear();location.reload()};if(s)s.style.display='none'}   // le jeton fixe le profil : le sélecteur de démonstration est masqué
+  else{b.innerHTML='🔑 <span class="lbl">Connexion</span>';b.setAttribute('aria-label','Connexion');b.title='Se connecter avec un compte';b.onclick=()=>showLogin();if(s)s.style.display=''}}
 buildRole();
-const h0=location.hash.slice(1);if(MODS[h0])CUR=h0;
+const h0=location.hash.slice(1)==='ouvertures'?'demarches':location.hash.slice(1);if(MODS[h0])CUR=h0;
 (async()=>{
   authBtn();$('#view').innerHTML='<div class="sub">Connexion au serveur…</div>';
   try{PROV_GEO=await (await fetch('/prov.json')).json();try{PERSONAS=await EP.api('GET','/api/users/demo',null,{})}catch{};applySession();{const p=!SES.tok&&PERSONAS.find(x=>x.id===new URLSearchParams(location.search).get('profil'));if(p){PID=p.id;ROLE=p.role;DB.holder=p.ref;if(ROLE==='pharma')DB.pharmaOff=p.ref;if(ROLE==='med')DOCID=p.ref}}buildRole();authBtn();await refresh();NAV.stack=[CUR];NAV.i=0;go()}
@@ -949,12 +933,13 @@ setInterval(()=>{if(EP.isOnline())loadBell()},60000);
 <script src="/scan.js"></script>
 <script src="/appui-ui.js"></script>
 <script>/* le menu mobile s’ouvre sous l’en-tête, quelle que soit sa hauteur */
-(()=>{const h=document.querySelector("header"),set=()=>document.documentElement.style.setProperty("--hh",h.getBoundingClientRect().bottom+"px");if(window.ResizeObserver)new ResizeObserver(set).observe(h);addEventListener("scroll",set,{passive:true});addEventListener("load",set);h.parentNode.addEventListener("click",set,true);set()})();</script>
+(()=>{const h=document.querySelector("header"),set=()=>{const r=h.getBoundingClientRect(),d=document.documentElement.style;d.setProperty("--hh",r.bottom+"px");d.setProperty("--hdr",r.height+"px")};if(window.ResizeObserver)new ResizeObserver(set).observe(h);addEventListener("scroll",set,{passive:true});addEventListener("load",set);h.parentNode.addEventListener("click",set,true);set()})();</script>
 <script src="/parametrage-ui.js"></script>
 <script src="/recettes-ui.js"></script>
 <script src="/demarches-ui.js"></script>
 <script src="/distribution-ui.js"></script>
 <script src="/rdc-map.js"></script>
 <script src="/dash-click.js"></script>
+<script src="/shell.js"></script>
 </body>
 </html>
